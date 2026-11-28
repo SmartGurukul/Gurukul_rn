@@ -24,7 +24,7 @@ interface Props {
 
 /**
  * A phone registered at no school can still learn here: pick a class, verify a code, and get a
- * schoolless "public" student session (Resources + Gamification). The virtual Open School is never
+ * schoolless "public" student session (the AI Tutor only). The virtual Open School is never
  * named in the UI - this screen only ever asks for a name and a class.
  */
 export default function PublicSignupScreen({ initialPhone, onLoggedIn, onBack }: Props) {

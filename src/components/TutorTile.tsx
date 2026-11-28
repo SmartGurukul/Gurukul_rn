@@ -11,6 +11,8 @@ import { fonts } from '../theme/typography';
 interface Props {
   schoolId: string;
   onPress: () => void;
+  /** Full width: the Open School's home has this tile and nothing else. */
+  wide?: boolean;
 }
 
 /**
@@ -18,7 +20,7 @@ interface Props {
  * chip until the school switches the tutor on for this student. Access loads lazily and quietly:
  * the tile opens the chapters screen either way, which explains a locked state properly.
  */
-export function TutorTile({ schoolId, onPress }: Props) {
+export function TutorTile({ schoolId, onPress, wide = false }: Props) {
   const { t } = useTranslation();
   const [access, setAccess] = useState<TutorAccess | null>(null);
 
@@ -41,7 +43,7 @@ export function TutorTile({ schoolId, onPress }: Props) {
 
   return (
     <TouchableOpacity
-      style={[styles.tile, { backgroundColor: tint.bg }]}
+      style={[styles.tile, wide && styles.tileWide, { backgroundColor: tint.bg }]}
       onPress={onPress}
       activeOpacity={0.75}
       accessibilityRole="button"
@@ -75,6 +77,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     marginBottom: spacing.md,
   },
+  tileWide: { width: '100%' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.md },
   iconTile: {
     width: 40,

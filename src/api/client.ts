@@ -1,3 +1,4 @@
+import { HostSessionExpiredError, isEmbedded, requestHostSession } from '../embed/host';
 import { setStoredSession } from './authStorage';
 import type { ApiResponse, LoginResponse, PagedResponse } from './types';
 
@@ -130,6 +131,25 @@ export function refreshSession(): Promise<LoginResponse> {
   const refreshToken = currentSession?.refreshToken;
 
   refreshInFlight = (async () => {
+    // Inside the app's web view (the Open School) the app owns the login and holds the only
+    // refresh token; this side asks it for the next access token instead of renewing itself.
+    if (isEmbedded()) {
+      let next: LoginResponse;
+      try {
+        next = await requestHostSession(currentSession?.token ?? null);
+      } catch (e) {
+        if (e instanceof HostSessionExpiredError) {
+          expireSession();
+          throw new SessionExpiredError();
+        }
+        throw new NetworkError('offline');
+      }
+      if (generation !== sessionGeneration) throw new SessionExpiredError();
+      currentSession = next;
+      sessionRefreshedListener?.(next);
+      return next;
+    }
+
     if (!refreshToken) {
       expireSession();
       throw new SessionExpiredError();
@@ -173,7 +193,7 @@ export function refreshSession(): Promise<LoginResponse> {
 
 function accessTokenExpiresSoon(): boolean {
   const expiresAt = currentSession?.accessTokenExpiresAt;
-  if (!expiresAt || !currentSession?.refreshToken) return false;
+  if (!expiresAt || !(currentSession?.refreshToken || isEmbedded())) return false;
   return new Date(expiresAt).getTime() - serverNow() < REFRESH_AHEAD_MS;
 }
 
@@ -293,7 +313,7 @@ async function rawRequest(path: string, options: RequestOptions = {}): Promise<a
   let { response, tokenUsed } = await send(path, options);
 
   if (response.status === 401 && canRefresh && currentSession && tokenUsed) {
-    if (!currentSession.refreshToken) {
+    if (!currentSession.refreshToken && !isEmbedded()) {
       // A session saved before refresh tokens existed: nothing to renew it with.
       expireSession();
       throw new SessionExpiredError();

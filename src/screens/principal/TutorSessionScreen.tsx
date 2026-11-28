@@ -1,7 +1,6 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type RecordingOptions } from 'expo-audio';
-import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +30,7 @@ import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { PrincipalStackParamList } from '../../types/principal';
+import { speak, stopSpeaking } from '../../utils/speech';
 import {
   diagnosticComplete,
   HINT_ANSWER_LEVEL,
@@ -63,7 +63,7 @@ const SPEECH_RECORDING: RecordingOptions = {
   web: { mimeType: 'audio/webm', bitsPerSecond: 32000 },
 };
 
-const SPEECH_OPTIONS: Speech.SpeechOptions = { language: 'en-IN', rate: 0.95 };
+const SPEECH_OPTIONS = { language: 'en-IN', rate: 0.95 };
 
 /**
  * A live tutoring session: the turns so far, the stage strip, the tutor's citations, and a
@@ -162,13 +162,13 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     if (!latest || latest.id === lastSpoken.current) return;
     lastSpoken.current = latest.id;
     if (!speakOn) return;
-    Speech.stop().catch(() => {});
-    Speech.speak(latest.content, SPEECH_OPTIONS);
+    stopSpeaking().catch(() => {});
+    speak(latest.content, SPEECH_OPTIONS);
   }, [latest, speakOn]);
 
   useEffect(
     () => () => {
-      Speech.stop().catch(() => {});
+      stopSpeaking().catch(() => {});
       if (stopTimer.current) clearTimeout(stopTimer.current);
       if (tick.current) clearInterval(tick.current);
     },
@@ -176,7 +176,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   );
 
   const toggleSpeaker = () => {
-    if (speakOn) Speech.stop().catch(() => {});
+    if (speakOn) stopSpeaking().catch(() => {});
     setSpeakOn((on) => !on);
   };
 
@@ -297,7 +297,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
         setMicNotice(t('tutor.session.micDenied'));
         return;
       }
-      Speech.stop().catch(() => {});
+      stopSpeaking().catch(() => {});
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
@@ -322,7 +322,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
           setClosing(true);
           try {
             const view = await closeTutorSession(schoolId, sessionId);
-            Speech.stop().catch(() => {});
+            stopSpeaking().catch(() => {});
             setSession(view);
             setTurns(view.turns.length ? view.turns : turns);
             setStage(view.stage);

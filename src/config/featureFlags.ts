@@ -9,4 +9,7 @@ export const FEATURE_FLAGS = {
   teacherResources: false,
   // Student Resource Hub: the Resources card inside My Class (NCERT chapters, topics, videos).
   resourceHub: true,
+  // The Open School's home is the web app in a web view (src/screens/OpenSchoolWebScreen.tsx), so it
+  // updates with a web deploy. Off: public learners get the app's own screens, as in older builds.
+  openSchoolWebView: true,
 } as const;

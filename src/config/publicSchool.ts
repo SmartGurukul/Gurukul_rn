@@ -1,7 +1,7 @@
 /**
  * The single virtual "Open School" that every schoolless (public) student belongs to. Its id is
  * fixed on the backend (migration V98). A public student gets a reduced, school-name-hidden
- * experience: Resources + Gamification only. The app tells a public session apart purely by its
+ * experience: the AI Tutor only. The app tells a public session apart purely by its
  * schoolId, so no extra backend field is needed.
  */
 export const PUBLIC_SCHOOL_ID = '11111111-1111-4111-8111-111111111111';
