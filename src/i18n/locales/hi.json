@@ -3935,6 +3935,19 @@
   },
   "tutor": {
     "title": "AI ट्यूटर",
+    "subjects": {
+      "title": "विषय चुनें",
+      "chapterCount": "{{count}} अध्याय"
+    },
+    "journey": {
+      "chapterEyebrow": "अध्याय {{number}} · {{count}} टॉपिक",
+      "topicEyebrow": "टॉपिक {{number}}",
+      "topicLabel": "टॉपिक",
+      "start": "शुरू करें",
+      "continue": "जारी रखें",
+      "review": "दोहराएँ",
+      "noTopics": "इस अध्याय के लिए अभी कोई टॉपिक नहीं है।"
+    },
     "tile": {
       "title": "AI ट्यूटर",
       "description": "अपने निजी ट्यूटर के साथ अध्याय सीखें",

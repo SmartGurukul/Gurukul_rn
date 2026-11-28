@@ -38,8 +38,14 @@ export function getTutorChapterMap(schoolId: string, chapterId: string, studentI
   return api.get<TutorChapterMap>(`/api/v1/tutor/chapters/${encodeURIComponent(chapterId)}/map${query}`, schoolId);
 }
 
-export function startTutorSession(schoolId: string, chapterId: string, mode: 'TEXT' | 'VOICE') {
-  return api.post<TutorSessionView>('/api/v1/tutor/sessions', { chapterId, mode }, schoolId);
+export function startTutorSession(
+  schoolId: string,
+  chapterId: string,
+  mode: 'TEXT' | 'VOICE',
+  topicId?: string,
+) {
+  const body = topicId ? { chapterId, mode, topicId } : { chapterId, mode };
+  return api.post<TutorSessionView>('/api/v1/tutor/sessions', body, schoolId);
 }
 
 export function sendTutorTurn(schoolId: string, sessionId: string, content: string) {
