@@ -240,7 +240,7 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
   const schoolId = useSchoolId();
   const { session } = useAuth();
   const isStudent = session.ownerType === 'STUDENT';
-  // Schoolless (public) students: only Resources + Gamification, and never the Open School's name.
+  // Schoolless (public) students: only the AI Tutor, and never the Open School's name.
   const isPublic = isPublicSchool(schoolId);
   const isTeacher = session.role === 'TEACHER';
   const isAdmin = session.role === 'ADMIN';
@@ -314,7 +314,8 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
   const roleFeatures = featureActions
     .filter((feature) => FEATURE_FLAGS.videoCalls || feature.id !== 'calls')
     .filter((feature) => FEATURE_FLAGS.resourceHub || feature.id !== 'resources')
-    .filter((feature) => !isPublic || feature.id === 'resources' || feature.id === 'gamification')
+    // The Open School is the AI Tutor alone: its tile is rendered apart from this list, below.
+    .filter(() => !isPublic)
     // Students reach Fees and Timetable from the bottom tab bar, so drop the duplicate tiles.
     .filter((feature) => !(isStudent && (feature.id === 'fees' || feature.id === 'myTimetable')))
     .filter((feature) => {
@@ -593,7 +594,7 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
         <Text style={styles.sectionTitle}>{isAdmin ? t('dashboard.allTools') : t('dashboard.quickActions')}</Text>
         <View style={styles.tileGrid}>
           {/* AI Tutor (student): first on a school student's grid; the tile itself says when it is premium. */}
-          {isStudent && <TutorTile schoolId={schoolId} onPress={() => navigation.navigate('TutorChapters')} />}
+          {isStudent && <TutorTile schoolId={schoolId} wide={isPublic} onPress={() => navigation.navigate('TutorChapters')} />}
           {visibleFeatures.map((feature, index) => (
             <FeatureTile
               key={feature.id}

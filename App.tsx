@@ -39,6 +39,9 @@ import PhoneEntryScreen from './src/screens/PhoneEntryScreen';
 import ServerSettingsScreen from './src/screens/ServerSettingsScreen';
 import PublicSignupScreen from './src/screens/PublicSignupScreen';
 import { PUBLIC_SCHOOL_ID } from './src/config/publicSchool';
+import { usesOpenSchoolWebView } from './src/config/openSchoolWeb';
+import { getHostBoot, isEmbedded, onHostBack, postToHost } from './src/embed/host';
+import { OpenSchoolWebScreen } from './src/screens/OpenSchoolWebScreen';
 import SchoolPickScreen from './src/screens/SchoolPickScreen';
 import SchoolSetupScreen from './src/screens/SchoolSetupScreen';
 import OtpLoginScreen from './src/screens/OtpLoginScreen';
@@ -110,7 +113,10 @@ export default function App() {
   // The stored school keeps a signed-in session attached to its school across restarts. It no
   // longer chooses the login screen: that starts from the phone number, which finds the school.
   useEffect(() => {
-    getStoredSchoolId().then(setSchoolId);
+    // Inside the app's web view (the Open School) the app says who is signed in and where.
+    const host = getHostBoot();
+    if (host) setSchoolId(host.schoolId);
+    else getStoredSchoolId().then(setSchoolId);
   }, []);
 
   // The client module owns the live session once it's set (it rotates the tokens on every silent
@@ -131,6 +137,15 @@ export default function App() {
       // A preview bundle's saved server override must apply before the first request (the session
       // refresh below). It never throws, and the app starts on the default server when it fails.
       await loadServerUrlOverride().catch(() => null);
+      // Inside the app's web view the session is the host app's, handed over before this ran. It
+      // is never stored here: the app is the one place the login lives (src/embed/host.ts).
+      const host = getHostBoot();
+      if (host) {
+        setAuthSession(host.session);
+        setSession(host.session);
+        postToHost({ type: 'ready' });
+        return;
+      }
       const stored = await getStoredSession().catch(() => null);
       if (!stored) {
         setSession(null);
@@ -159,6 +174,17 @@ export default function App() {
 
   usePushNotifications(schoolId ?? null, session ?? null);
 
+  // Inside the app's web view the phone's back button arrives here: go back a screen, or tell the
+  // app there is nowhere left to go so it can leave.
+  useEffect(
+    () =>
+      onHostBack(() => {
+        if (navigationRef.isReady() && navigationRef.canGoBack()) navigationRef.goBack();
+        else postToHost({ type: 'exit' });
+      }),
+    [],
+  );
+
   const handleLoggedIn = (next: Session) => {
     setAuthSession(next);
     setStoredSession(next);
@@ -175,6 +201,11 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    // Inside the app's web view the login is the app's to end; it closes this page with it.
+    if (isEmbedded()) {
+      postToHost({ type: 'logout' });
+      return;
+    }
     // Captured before the session is cleared: the push token lookup may read storage, so the
     // unbind and revoke go out a moment later, carrying these rather than the (gone) session.
     // Logout itself never waits on them.
@@ -184,6 +215,8 @@ export default function App() {
 
   // Several requests can fail on the same dead session at once - only the first one logs out.
   const handleSessionExpired = () => {
+    // Inside the app's web view the app has already logged out and is taking this page away.
+    if (isEmbedded()) return;
     if (!getAuthToken()) return;
     endSession();
     setSessionExpiredNotice((n) => n + 1);
@@ -423,15 +456,20 @@ export default function App() {
         ) : (
           <SchoolContext.Provider value={schoolId}>
             <AuthContext.Provider value={{ session, logout: handleLogout, switchProfile: handleSwitchProfile }}>
-              <NavigationContainer ref={navigationRef}>
-                {session.role === 'DRIVER' ? (
-                  <DriverNavigator />
-                ) : session.ownerType === 'PARENT' ? (
-                  <ParentNavigator />
-                ) : (
-                  <PrincipalNavigator />
-                )}
-              </NavigationContainer>
+              {usesOpenSchoolWebView(schoolId, session.ownerType) ? (
+                // The Open School runs from the web, so it updates without a Play Store build.
+                <OpenSchoolWebScreen />
+              ) : (
+                <NavigationContainer ref={navigationRef}>
+                  {session.role === 'DRIVER' ? (
+                    <DriverNavigator />
+                  ) : session.ownerType === 'PARENT' ? (
+                    <ParentNavigator />
+                  ) : (
+                    <PrincipalNavigator />
+                  )}
+                </NavigationContainer>
+              )}
               <IncomingCallOverlay session={session} schoolId={schoolId} />
             </AuthContext.Provider>
           </SchoolContext.Provider>

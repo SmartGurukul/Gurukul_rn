@@ -3915,10 +3915,14 @@
     "unlinked": "Unlinked.",
     "empty": "No subjects yet. Add subjects first."
   },
+  "openSchoolWeb": {
+    "failedTitle": "Couldn't open your lessons",
+    "failedBody": "Check your internet connection and try again."
+  },
   "publicLogin": {
     "continueAsStudent": "Continue as a student",
     "title": "Start learning",
-    "subtitle": "No school needed - pick your class and learn with students across India.",
+    "subtitle": "No school needed - pick your class and learn with your own AI tutor.",
     "nameLabel": "Your name",
     "classPrompt": "Which class are you in?",
     "sendCode": "Send code",
