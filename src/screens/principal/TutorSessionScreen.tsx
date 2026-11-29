@@ -21,10 +21,12 @@ import {
 
 import { ApiError } from '../../api/client';
 import { getErrorMessage } from '../../api/errorMessage';
-import { answerTutorDiagnostic, closeTutorSession, getMyTutorAccess, getTutorSession, sendTutorTurn, transcribeTutorAudio } from '../../api/tutor';
+import { answerTutorDiagnostic, closeTutorSession, getMyTutorAccess, getTutorSession, listTutorSessions, sendTutorTurn, transcribeTutorAudio } from '../../api/tutor';
+import { getStudent } from '../../api/students';
 import type { TutorCitation, TutorDiagnosticItem, TutorDiagnosticItemResult, TutorSessionView, TutorStage, TutorTurnView } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
+import { TutorCompanion, type CompanionState } from '../../components/TutorCompanion';
 import { useSchoolId } from '../../context/SchoolContext';
 import { useComposerBottomPadding } from '../../hooks/useComposerBottomPadding';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
@@ -92,7 +94,14 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [speakOn, setSpeakOn] = useState(route.params.session?.mode === 'VOICE');
+  const [speaking, setSpeaking] = useState(false);
   const [citation, setCitation] = useState<TutorCitation | null>(null);
+  // Voice sessions open on the companion (character + voice-first); text sessions on the chat. Both
+  // keep a header toggle to switch. The companion IS the voice-first surface.
+  const [viewMode, setViewMode] = useState<'companion' | 'chat'>(route.params.session?.mode === 'VOICE' ? 'companion' : 'chat');
+  // A warm one-line greeting composed from the student's name, their last session and this focus topic.
+  const [greeting, setGreeting] = useState<string | null>(null);
+  const greetedRef = useRef(false);
 
   // Phase 2 quick check: a new session can open with 3 to 5 diagnostic items. They are answered (or
   // skipped) before the chat; the server's reply carries the first TEACH turn and the per-item
@@ -143,6 +152,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
         setStage(view.stage);
         setEnded(view.status !== 'ACTIVE');
         setSpeakOn(view.mode === 'VOICE');
+        setViewMode(view.mode === 'VOICE' ? 'companion' : 'chat');
         lastSpoken.current = latestTutorTurn(view.turns)?.id ?? null;
       })
       .catch((e) => {
@@ -163,8 +173,63 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     lastSpoken.current = latest.id;
     if (!speakOn) return;
     Speech.stop().catch(() => {});
-    Speech.speak(latest.content, SPEECH_OPTIONS);
+    setSpeaking(true);
+    Speech.speak(latest.content, {
+      ...SPEECH_OPTIONS,
+      onDone: () => setSpeaking(false),
+      onStopped: () => setSpeaking(false),
+      onError: () => setSpeaking(false),
+    });
   }, [latest, speakOn]);
+
+  // Compose and (for a fresh voice session) speak the warm greeting once the session is known.
+  useEffect(() => {
+    if (greetedRef.current || !session) return;
+    greetedRef.current = true;
+    const focusTopic = session.plan?.focusTopicTitle ?? session.chapterTitle;
+    const sessionId_ = session.id;
+    const mode = session.mode;
+    const hasTutorTurn = !!latestTutorTurn(session.turns);
+    let cancelled = false;
+    (async () => {
+      let name: string | null = null;
+      let lastTopic: string | null = null;
+      try {
+        const student = await getStudent(schoolId, session.studentId);
+        name = student.name ? student.name.trim().split(/\s+/)[0] : null;
+      } catch {
+        /* greet without a name */
+      }
+      try {
+        const list = await listTutorSessions(schoolId);
+        const prior = list.sessions.find((s) => s.id !== sessionId_ && s.status !== 'ACTIVE' && s.chapterTitle);
+        lastTopic = prior?.chapterTitle ?? null;
+      } catch {
+        /* greet without history */
+      }
+      if (cancelled) return;
+      const who = name ?? t('tutor.companion.friend');
+      const text = lastTopic
+        ? t('tutor.companion.greetingReturning', { name: who, lastTopic, focusTopic })
+        : t('tutor.companion.greetingNew', { name: who, focusTopic });
+      setGreeting(text);
+      // Speak the greeting only for a fresh voice session with the speaker on, before any reply exists.
+      if (mode === 'VOICE' && speakOn && !hasTutorTurn && !latestTutorTurn(turns)) {
+        Speech.stop().catch(() => {});
+        setSpeaking(true);
+        Speech.speak(text, {
+          ...SPEECH_OPTIONS,
+          onDone: () => setSpeaking(false),
+          onStopped: () => setSpeaking(false),
+          onError: () => setSpeaking(false),
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, schoolId]);
 
   useEffect(
     () => () => {
@@ -176,7 +241,10 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   );
 
   const toggleSpeaker = () => {
-    if (speakOn) Speech.stop().catch(() => {});
+    if (speakOn) {
+      Speech.stop().catch(() => {});
+      setSpeaking(false);
+    }
     setSpeakOn((on) => !on);
   };
 
@@ -341,6 +409,20 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   const canSend = !!input.trim() && !sending && !ended && !recording && !transcribing;
   const offerAnswer = !ended && !sending && stuckOnPoint(turns);
 
+  // The character's state follows the session lifecycle.
+  const companionState: CompanionState = recording
+    ? 'listening'
+    : sending || transcribing || submittingDiagnostic
+      ? 'thinking'
+      : ended
+        ? 'celebrate'
+        : speaking
+          ? 'speaking'
+          : 'idle';
+  // What the character "says": the tutor's latest line, else the warm greeting.
+  const caption = latest?.content ?? greeting ?? '';
+  const toggleView = () => setViewMode((m) => (m === 'companion' ? 'chat' : 'companion'));
+
   const renderTurn = ({ item }: { item: TutorTurnView }) => {
     const mine = item.role === 'STUDENT';
     const hintKey = mine ? null : hintTagKey(item.hintLevel);
@@ -468,6 +550,90 @@ export function TutorSessionScreen({ route, navigation }: Props) {
       </View>
     ) : null;
 
+  const endCardView =
+    ended && session ? (
+      <View style={styles.endCard}>
+        <Text style={styles.endTitle}>{t('tutor.session.endedTitle')}</Text>
+        {session.summary ? <Text style={styles.endSummary}>{session.summary}</Text> : null}
+        {!!session.xpAwarded && (
+          <View style={styles.xpBadge}>
+            <FontAwesome5 name="star" size={12} color={colors.warning} />
+            <Text style={styles.xpText}>{t('tutor.session.xp', { xp: session.xpAwarded })}</Text>
+          </View>
+        )}
+        <Pressable style={styles.primaryButton} onPress={() => navigation.navigate('TutorChapters')} accessibilityRole="button">
+          <Text style={styles.primaryButtonText}>{t('tutor.session.backToChapters')}</Text>
+        </Pressable>
+        <Pressable style={styles.secondaryButton} onPress={() => navigation.navigate('TutorSessions')} accessibilityRole="button">
+          <Text style={styles.secondaryButtonText}>{t('tutor.session.seeSessions')}</Text>
+        </Pressable>
+      </View>
+    ) : null;
+
+  const renderCompanion = () => (
+    <ScrollView style={styles.flex} contentContainerStyle={styles.companionContent} keyboardShouldPersistTaps="handled" testID="tutor-companion">
+      {diagnosticSummary}
+      <View style={styles.companionStage}>
+        <TutorCompanion state={companionState} size={172} />
+      </View>
+      {caption ? <Text style={styles.caption}>{caption}</Text> : null}
+      {sending ? <Text style={styles.companionHint}>{t('tutor.session.thinking')}</Text> : null}
+      {micNotice ? (
+        <View style={styles.micNotice}>
+          <Text style={styles.micNoticeText}>{micNotice}</Text>
+        </View>
+      ) : null}
+      {sendError ? <ErrorNotice message={sendError} /> : null}
+      {offerAnswer ? (
+        <Pressable style={[styles.justTellMe, styles.justTellMeCenter]} onPress={() => send(JUST_TELL_ME_MESSAGE)} accessibilityRole="button" testID="tutor-just-tell-me">
+          <FontAwesome5 name="hand-point-right" size={12} color={colors.primary} />
+          <Text style={styles.justTellMeText}>{t('tutor.hint.justTellMe')}</Text>
+        </Pressable>
+      ) : null}
+
+      {ended ? (
+        endCardView
+      ) : (
+        <View style={styles.companionControls}>
+          {micHidden ? (
+            <>
+              <Text style={styles.companionHint}>{t('tutor.companion.voiceOffUseText')}</Text>
+              <Pressable style={styles.primaryButton} onPress={toggleView} accessibilityRole="button">
+                <Text style={styles.primaryButtonText}>{t('tutor.companion.switchToText')}</Text>
+              </Pressable>
+            </>
+          ) : recording ? (
+            <>
+              <Pressable style={styles.bigMicRecording} onPress={() => void stopRecording()} accessibilityRole="button" accessibilityLabel={t('tutor.session.stop')}>
+                <FontAwesome5 name="stop" size={24} color={colors.white} />
+              </Pressable>
+              <Text style={styles.companionTapHint}>{t('tutor.session.recording', { seconds })}</Text>
+            </>
+          ) : (
+            <>
+              <Pressable
+                style={[styles.bigMic, (transcribing || sending) && styles.disabled]}
+                onPress={startRecording}
+                disabled={transcribing || sending}
+                accessibilityRole="button"
+                accessibilityLabel={t('tutor.session.speak')}
+              >
+                {transcribing ? <ActivityIndicator color={colors.white} /> : <FontAwesome5 name="microphone" size={28} color={colors.white} />}
+              </Pressable>
+              <Text style={styles.companionTapHint}>{t('tutor.companion.tapToSpeak')}</Text>
+            </>
+          )}
+          {!recording && (
+            <Pressable onPress={toggleView} accessibilityRole="button" style={styles.switchLink}>
+              <FontAwesome5 name="keyboard" size={12} color={colors.primary} />
+              <Text style={styles.switchLinkText}>{t('tutor.companion.switchToText')}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </ScrollView>
+  );
+
   return (
     <View style={styles.root}>
       <ScreenHeader
@@ -476,6 +642,15 @@ export function TutorSessionScreen({ route, navigation }: Props) {
         onBack={() => navigation.goBack()}
         rightAction={
           <View style={styles.headerActions}>
+            <Pressable
+              style={headerButtonStyle}
+              onPress={toggleView}
+              accessibilityRole="button"
+              accessibilityLabel={t(viewMode === 'companion' ? 'tutor.companion.switchToText' : 'tutor.companion.switchToCompanion')}
+              testID="tutor-view-toggle"
+            >
+              <FontAwesome5 name={viewMode === 'companion' ? 'comment-alt' : 'robot'} size={15} color={colors.textPrimary} />
+            </Pressable>
             <Pressable
               style={[headerButtonStyle, speakOn && styles.headerButtonOn]}
               onPress={toggleSpeaker}
@@ -516,6 +691,8 @@ export function TutorSessionScreen({ route, navigation }: Props) {
         <ErrorNotice message={loadError} inset />
       ) : diagnostic && !ended ? (
         renderDiagnostic(diagnostic)
+      ) : viewMode === 'companion' ? (
+        renderCompanion()
       ) : (
         <KeyboardAvoidingView
           style={[styles.flex, { paddingBottom: androidKeyboardInset }]}
@@ -530,26 +707,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
             keyboardShouldPersistTaps="handled"
             onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
             ListHeaderComponent={diagnosticSummary}
-            ListFooterComponent={
-              ended && session ? (
-                <View style={styles.endCard}>
-                  <Text style={styles.endTitle}>{t('tutor.session.endedTitle')}</Text>
-                  {session.summary ? <Text style={styles.endSummary}>{session.summary}</Text> : null}
-                  {!!session.xpAwarded && (
-                    <View style={styles.xpBadge}>
-                      <FontAwesome5 name="star" size={12} color={colors.warning} />
-                      <Text style={styles.xpText}>{t('tutor.session.xp', { xp: session.xpAwarded })}</Text>
-                    </View>
-                  )}
-                  <Pressable style={styles.primaryButton} onPress={() => navigation.navigate('TutorChapters')} accessibilityRole="button">
-                    <Text style={styles.primaryButtonText}>{t('tutor.session.backToChapters')}</Text>
-                  </Pressable>
-                  <Pressable style={styles.secondaryButton} onPress={() => navigation.navigate('TutorSessions')} accessibilityRole="button">
-                    <Text style={styles.secondaryButtonText}>{t('tutor.session.seeSessions')}</Text>
-                  </Pressable>
-                </View>
-              ) : null
-            }
+            ListFooterComponent={endCardView}
           />
 
           {sending && (
@@ -763,6 +921,36 @@ const styles = StyleSheet.create({
   sendButton: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: 44, justifyContent: 'center' },
   sendText: { color: colors.white, fontFamily: fonts.headingMedium, fontSize: 15 },
   disabled: { opacity: 0.5 },
+  companionContent: { flexGrow: 1, alignItems: 'center', padding: spacing.lg, paddingTop: spacing.xl, gap: spacing.md },
+  companionStage: { alignItems: 'center', justifyContent: 'center' },
+  caption: {
+    fontFamily: fonts.heading,
+    fontSize: 18,
+    lineHeight: 26,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  companionHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
+  companionControls: { alignItems: 'center', gap: spacing.md, marginTop: spacing.sm, alignSelf: 'stretch' },
+  companionTapHint: { fontFamily: fonts.bodySemibold, fontSize: 13, color: colors.textSecondary },
+  bigMic: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  bigMicRecording: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.error, alignItems: 'center', justifyContent: 'center' },
+  justTellMeCenter: { alignSelf: 'center' },
+  switchLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm },
+  switchLinkText: { fontFamily: fonts.bodySemibold, fontSize: 14, color: colors.primary },
   recordingRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   recordingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.error },
   recordingText: { flex: 1, fontFamily: fonts.bodySemibold, fontSize: 14, color: colors.textPrimary },

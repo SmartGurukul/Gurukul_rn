@@ -3944,6 +3944,15 @@
   },
   "tutor": {
     "title": "AI ट्यूटर",
+    "companion": {
+      "friend": "दोस्त",
+      "greetingNew": "नमस्ते {{name}}! चलो {{focusTopic}} शुरू करते हैं।",
+      "greetingReturning": "नमस्ते {{name}} — पिछली बार हमने {{lastTopic}} पढ़ा था। {{focusTopic}} के लिए तैयार हो?",
+      "tapToSpeak": "बोलने के लिए टैप करें",
+      "switchToText": "टेक्स्ट पर जाएँ",
+      "switchToCompanion": "ट्यूटर पर जाएँ",
+      "voiceOffUseText": "अभी वॉइस उपलब्ध नहीं है — जारी रखने के लिए टेक्स्ट पर जाएँ।"
+    },
     "subjects": {
       "title": "विषय चुनें",
       "chapterCount": "{{count}} अध्याय"
