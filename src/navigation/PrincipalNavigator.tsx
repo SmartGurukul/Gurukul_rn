@@ -1,5 +1,10 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { useAuth } from '../context/AuthContext';
+import { useSchoolId } from '../context/SchoolContext';
+import { isPublicSchool } from '../config/publicSchool';
+import { LearnerTabs } from './LearnerTabs';
+
 import { AdmissionDetailScreen } from '../screens/principal/AdmissionDetailScreen';
 import { AdmissionsListScreen } from '../screens/principal/AdmissionsListScreen';
 import { NewAdmissionScreen } from '../screens/principal/NewAdmissionScreen';
@@ -61,7 +66,10 @@ import { ScheduledCallsScreen } from '../screens/principal/ScheduledCallsScreen'
 import { VideoCallHubScreen } from '../screens/principal/VideoCallHubScreen';
 import { AcademicHelperScreen } from '../screens/principal/AcademicHelperScreen';
 // AI Tutor (student)
+import { TutorChapterJourneyScreen } from '../screens/principal/TutorChapterJourneyScreen';
 import { TutorChaptersScreen } from '../screens/principal/TutorChaptersScreen';
+import { TutorSubjectsScreen } from '../screens/principal/TutorSubjectsScreen';
+import { TutorTopicJourneyScreen } from '../screens/principal/TutorTopicJourneyScreen';
 import { TutorQuizScreen } from '../screens/principal/TutorQuizScreen';
 import { TutorSessionScreen } from '../screens/principal/TutorSessionScreen';
 import { TutorSessionsScreen } from '../screens/principal/TutorSessionsScreen';
@@ -142,14 +150,19 @@ import type { PrincipalStackParamList } from '../types/principal';
 const Stack = createNativeStackNavigator<PrincipalStackParamList>();
 
 export function PrincipalNavigator() {
+  const { session } = useAuth();
+  const schoolId = useSchoolId();
+  // Public ("Learner") students land on the 3-tab bottom nav; everyone else on the dashboard.
+  const publicLearner = session.ownerType === 'STUDENT' && isPublicSchool(schoolId);
   return (
     <Stack.Navigator
-      initialRouteName="PrincipalDashboard"
+      initialRouteName={publicLearner ? 'LearnerTabs' : 'PrincipalDashboard'}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
       }}
     >
+        <Stack.Screen name="LearnerTabs" component={LearnerTabs} />
         <Stack.Screen name="PrincipalDashboard" component={PrincipalDashboardScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="PushDebug" component={PushDebugScreen} />
@@ -281,6 +294,9 @@ export function PrincipalNavigator() {
         <Stack.Screen name="TransportHub" component={TransportHubScreen} />
         <Stack.Screen name="BusTripDetail" component={BusTripDetailScreen} />
         {/* AI Tutor (student) */}
+        <Stack.Screen name="TutorSubjects" component={TutorSubjectsScreen} />
+        <Stack.Screen name="TutorChapterJourney" component={TutorChapterJourneyScreen} />
+        <Stack.Screen name="TutorTopicJourney" component={TutorTopicJourneyScreen} />
         <Stack.Screen name="TutorChapters" component={TutorChaptersScreen} />
         <Stack.Screen name="TutorSession" component={TutorSessionScreen} />
         <Stack.Screen name="TutorSessions" component={TutorSessionsScreen} />

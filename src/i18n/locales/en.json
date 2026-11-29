@@ -3952,8 +3952,39 @@
     "classChanged": "You're now in Class {{class}}",
     "learnerTag": "Learner"
   },
+  "learner": {
+    "tabs": {
+      "aiTutor": "AI Tutor",
+      "resources": "Resources",
+      "gameHub": "Game Hub"
+    },
+    "profile": "Profile",
+    "noClass": "No class is linked to your account yet."
+  },
   "tutor": {
     "title": "AI Tutor",
+    "companion": {
+      "friend": "there",
+      "greetingNew": "Hi {{name}}! Let's start {{focusTopic}}.",
+      "greetingReturning": "Hi {{name}} — last time we worked on {{lastTopic}}. Ready for {{focusTopic}}?",
+      "tapToSpeak": "Tap to speak",
+      "switchToText": "Switch to text",
+      "switchToCompanion": "Switch to tutor",
+      "voiceOffUseText": "Voice isn't available right now — switch to text to keep going."
+    },
+    "subjects": {
+      "title": "Choose a subject",
+      "chapterCount": "{{count}} chapters"
+    },
+    "journey": {
+      "chapterEyebrow": "Chapter {{number}} · {{count}} topics",
+      "topicEyebrow": "Topic {{number}}",
+      "topicLabel": "Topic",
+      "start": "Start",
+      "continue": "Continue",
+      "review": "Review",
+      "noTopics": "No topics yet for this chapter."
+    },
     "tile": {
       "title": "AI Tutor",
       "description": "Learn a chapter with your own tutor",

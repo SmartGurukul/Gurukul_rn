@@ -82,6 +82,7 @@ export type PrincipalStackParamList = {
   DriverTrip: { tripId: string };
   DriverPastTrips: undefined;
   PrincipalDashboard: undefined;
+  LearnerTabs: undefined;
   Profile: undefined;
   PushDebug: undefined;
   // AI Tutor (parent)
@@ -280,7 +281,13 @@ export type PrincipalStackParamList = {
   /** Opens a web document (an NCERT chapter PDF) in-app; iOS renders PDFs, Android opens them outside. */
   WebDocument: { url: string; title: string };
   // AI Tutor (student)
-  /** The student's chapters and access state; the entry point from the home tile. */
+  /** The tutor's subjects as a journey; the entry point from the home tile. */
+  TutorSubjects: undefined;
+  /** A subject's chapters as a journey. */
+  TutorChapterJourney: { subjectKey: string; subjectName: string };
+  /** A chapter's topics as a journey; a topic starts a focused session. */
+  TutorTopicJourney: { chapterId: string; chapterNumber: number; chapterTitle: string; subjectName: string };
+  /** The student's chapters and access state (legacy grouped list; still reachable). */
   TutorChapters: undefined;
   /** A live session. `session` is the view the start call returned; left out, the screen fetches it. */
   TutorSession: { sessionId: string; session?: TutorSessionView };

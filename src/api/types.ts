@@ -3190,8 +3190,21 @@ export interface TutorKnowledgePoint {
 }
 
 /** GET /api/v1/tutor/chapters/{chapterId}/map */
+/** A teachable topic of a chapter, with the student's average mastery across its points. */
+export interface TutorChapterTopic {
+  topicId: string;
+  /** The topic number as printed in the book, e.g. "1.2"; null when unnumbered. */
+  number: string | null;
+  title: string;
+  /** 0 to 1, averaged over the topic's attempted points; null before any attempt. */
+  mastery: number | null;
+  pointCount: number;
+}
+
 export interface TutorChapterMap {
   chapterId: string;
+  /** Teachable topics in book order (the topic journey); may be empty for an unmapped chapter. */
+  topics: TutorChapterTopic[];
   points: TutorKnowledgePoint[];
 }
 

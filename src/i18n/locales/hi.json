@@ -3952,8 +3952,39 @@
     "classChanged": "अब आप कक्षा {{class}} में हैं",
     "learnerTag": "शिक्षार्थी"
   },
+  "learner": {
+    "tabs": {
+      "aiTutor": "AI ट्यूटर",
+      "resources": "संसाधन",
+      "gameHub": "गेम हब"
+    },
+    "profile": "प्रोफ़ाइल",
+    "noClass": "आपके खाते से अभी कोई कक्षा जुड़ी नहीं है।"
+  },
   "tutor": {
     "title": "AI ट्यूटर",
+    "companion": {
+      "friend": "दोस्त",
+      "greetingNew": "नमस्ते {{name}}! चलो {{focusTopic}} शुरू करते हैं।",
+      "greetingReturning": "नमस्ते {{name}} — पिछली बार हमने {{lastTopic}} पढ़ा था। {{focusTopic}} के लिए तैयार हो?",
+      "tapToSpeak": "बोलने के लिए टैप करें",
+      "switchToText": "टेक्स्ट पर जाएँ",
+      "switchToCompanion": "ट्यूटर पर जाएँ",
+      "voiceOffUseText": "अभी वॉइस उपलब्ध नहीं है — जारी रखने के लिए टेक्स्ट पर जाएँ।"
+    },
+    "subjects": {
+      "title": "विषय चुनें",
+      "chapterCount": "{{count}} अध्याय"
+    },
+    "journey": {
+      "chapterEyebrow": "अध्याय {{number}} · {{count}} टॉपिक",
+      "topicEyebrow": "टॉपिक {{number}}",
+      "topicLabel": "टॉपिक",
+      "start": "शुरू करें",
+      "continue": "जारी रखें",
+      "review": "दोहराएँ",
+      "noTopics": "इस अध्याय के लिए अभी कोई टॉपिक नहीं है।"
+    },
     "tile": {
       "title": "AI ट्यूटर",
       "description": "अपने निजी ट्यूटर के साथ अध्याय सीखें",
