@@ -39,6 +39,26 @@ const VIOLET_DEEP = '#4C1D95';
  * `state` prop. Kept self-contained and behind a small prop API so the SVG can later be swapped for
  * a Lottie/Rive asset without touching the session screen.
  */
+/** One bouncing "thinking" dot. Module-scoped so it isn't recreated on every render. */
+function Dot({ v, x, size }: { v: Animated.Value; x: number; size: number }) {
+  return (
+    <Animated.View
+      style={[
+        styles.dot,
+        {
+          width: size * 0.06,
+          height: size * 0.06,
+          borderRadius: size * 0.03,
+          left: x,
+          top: size * 0.06,
+          opacity: v,
+          transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.03, -size * 0.02] }) }],
+        },
+      ]}
+    />
+  );
+}
+
 export function TutorCompanion({ state, size = 160 }: { state: CompanionState; size?: number }) {
   const reduceMotion = useReduceMotion();
 
@@ -170,23 +190,6 @@ export function TutorCompanion({ state, size = 160 }: { state: CompanionState; s
   const mouthY = headY + headH * 0.72;
   const happy = state === 'celebrate';
 
-  const Dot = ({ v, x }: { v: Animated.Value; x: number }) => (
-    <Animated.View
-      style={[
-        styles.dot,
-        {
-          width: size * 0.06,
-          height: size * 0.06,
-          borderRadius: size * 0.03,
-          left: x,
-          top: size * 0.06,
-          opacity: v,
-          transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.03, -size * 0.02] }) }],
-        },
-      ]}
-    />
-  );
-
   return (
     <View style={{ width: size, height: size }} accessibilityRole="image" accessibilityLabel="Tutor">
       {/* Listening pulse ring */}
@@ -260,9 +263,9 @@ export function TutorCompanion({ state, size = 160 }: { state: CompanionState; s
       {/* thinking dots */}
       {state === 'thinking' && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Dot v={dot0} x={size * 0.42} />
-          <Dot v={dot1} x={size * 0.5} />
-          <Dot v={dot2} x={size * 0.58} />
+          <Dot v={dot0} x={size * 0.42} size={size} />
+          <Dot v={dot1} x={size * 0.5} size={size} />
+          <Dot v={dot2} x={size * 0.58} size={size} />
         </View>
       )}
 
