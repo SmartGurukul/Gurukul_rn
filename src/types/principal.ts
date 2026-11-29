@@ -82,6 +82,7 @@ export type PrincipalStackParamList = {
   DriverTrip: { tripId: string };
   DriverPastTrips: undefined;
   PrincipalDashboard: undefined;
+  LearnerTabs: undefined;
   Profile: undefined;
   PushDebug: undefined;
   // AI Tutor (parent)

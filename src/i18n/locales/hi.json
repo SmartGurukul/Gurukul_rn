@@ -3933,6 +3933,15 @@
     "classChanged": "अब आप कक्षा {{class}} में हैं",
     "learnerTag": "शिक्षार्थी"
   },
+  "learner": {
+    "tabs": {
+      "aiTutor": "AI ट्यूटर",
+      "resources": "संसाधन",
+      "gameHub": "गेम हब"
+    },
+    "profile": "प्रोफ़ाइल",
+    "noClass": "आपके खाते से अभी कोई कक्षा जुड़ी नहीं है।"
+  },
   "tutor": {
     "title": "AI ट्यूटर",
     "subjects": {

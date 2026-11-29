@@ -3933,6 +3933,15 @@
     "classChanged": "You're now in Class {{class}}",
     "learnerTag": "Learner"
   },
+  "learner": {
+    "tabs": {
+      "aiTutor": "AI Tutor",
+      "resources": "Resources",
+      "gameHub": "Game Hub"
+    },
+    "profile": "Profile",
+    "noClass": "No class is linked to your account yet."
+  },
   "tutor": {
     "title": "AI Tutor",
     "subjects": {
