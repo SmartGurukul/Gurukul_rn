@@ -6,10 +6,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { getErrorMessage } from '../../api/errorMessage';
 import { getMyTutorAccess, getTutorChapters, listTutorSessions } from '../../api/tutor';
-import type { TutorAccess, TutorChapterOption, TutorSessionSummary } from '../../api/types';
+import type { Board, TutorAccess, TutorChapterOption, TutorSessionSummary } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
+import { TutorBoardChip } from '../../components/tutor/TutorBoardChip';
 import { useSchoolId } from '../../context/SchoolContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
@@ -37,6 +38,7 @@ export function TutorSubjectsScreen({ navigation, embedded }: Props & { embedded
   const [access, setAccess] = useState<TutorAccess | null>(null);
   const [chapters, setChapters] = useState<TutorChapterOption[] | null>(null);
   const [grade, setGrade] = useState<number | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
   const [current, setCurrent] = useState<TutorSessionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export function TutorSubjectsScreen({ navigation, embedded }: Props & { embedded
       setAccess(accessRes);
       setChapters(chaptersRes.chapters);
       setGrade(chaptersRes.grade);
+      setBoard(chaptersRes.board ?? null);
       setCurrent(activeSession(sessionsRes.sessions));
     } catch (e) {
       setError(getErrorMessage(e));
@@ -68,6 +71,8 @@ export function TutorSubjectsScreen({ navigation, embedded }: Props & { embedded
   const allowed = access?.allowed ?? false;
   const remaining = access?.entitlement?.sessionsRemaining ?? null;
   const groups = groupChaptersBySubject(chapters ?? []);
+  // The board the books follow; an Open School student can change it (see TutorBoardChip).
+  const boardChip = board ? <TutorBoardChip schoolId={schoolId} board={board} onChanged={load} /> : null;
 
   return (
     <View style={styles.root}>
@@ -86,7 +91,9 @@ export function TutorSubjectsScreen({ navigation, embedded }: Props & { embedded
               <FontAwesome5 name="history" size={16} color={colors.textPrimary} />
             </Pressable>
           }
-        />
+        >
+          {boardChip}
+        </ScreenHeader>
       )}
       <ScreenContainer>
         {loading ? (
@@ -95,6 +102,7 @@ export function TutorSubjectsScreen({ navigation, embedded }: Props & { embedded
           <ErrorNotice message={error} />
         ) : (
           <>
+            {embedded && boardChip ? <View style={styles.boardRow}>{boardChip}</View> : null}
             {allowed ? (
               <View style={[styles.hero, { backgroundColor: tints.violet.bg }]}>
                 <Text style={[styles.heroLabel, { color: tints.violet.fg }]}>{t('tutor.chapters.sessionsLeft')}</Text>
@@ -183,6 +191,7 @@ export function TutorSubjectsScreen({ navigation, embedded }: Props & { embedded
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   loading: { marginTop: spacing.xxl },
+  boardRow: { flexDirection: 'row', marginBottom: spacing.md },
   hero: { borderRadius: radius.xxl, padding: spacing.lg, marginBottom: spacing.lg, gap: spacing.xs },
   heroLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16 },
   heroValue: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, color: colors.textPrimary },
