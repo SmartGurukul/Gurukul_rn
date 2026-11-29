@@ -53,7 +53,7 @@ interface Props {
 }
 
 export function BusMap({ location, height = 320 }: Props) {
-  const webRef = useRef<WebView>(null);
+  const webRef = useRef<WebView<object>>(null);
   const loaded = useRef(false);
   const latest = useRef(location);
 

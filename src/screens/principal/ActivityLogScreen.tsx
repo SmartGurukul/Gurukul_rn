@@ -181,7 +181,7 @@ export function ActivityLogScreen({ navigation }: Props) {
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.5}
             ListEmptyComponent={<Text style={styles.empty}>{t('activityLog.empty')}</Text>}
-            ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.loader} color={accent.base} /> : null}
+            ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.loader} color={accent.base} /> : undefined}
             contentContainerStyle={[styles.listContent, { paddingBottom: listBottom }]}
           />
         )}

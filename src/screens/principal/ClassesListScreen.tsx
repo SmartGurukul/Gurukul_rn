@@ -69,7 +69,7 @@ export function ClassesListScreen({ route, navigation }: Props) {
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             !loading ? (
@@ -78,7 +78,7 @@ export function ClassesListScreen({ route, navigation }: Props) {
                   ? 'Could not load classes.'
                   : '0 classes yet — a class appears here once a class-section is created for it (via Students → enroll/transfer).'}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('SectionsList', { className: item })}>

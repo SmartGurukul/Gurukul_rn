@@ -159,7 +159,7 @@ export function StudentsListScreen({ navigation }: Props) {
           })}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerLoader} color={colors.primary} /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerLoader} color={colors.primary} /> : undefined}
           ListEmptyComponent={
             loading ? (
               <ActivityIndicator style={styles.loader} color={colors.primary} />

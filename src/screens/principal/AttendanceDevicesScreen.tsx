@@ -164,7 +164,7 @@ export function AttendanceDevicesScreen({ navigation }: Props) {
           data={devices}
           keyExtractor={(item) => item.id}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-          ListEmptyComponent={!loading ? <Text style={styles.empty}>{t('attendanceDevices.empty')}</Text> : null}
+          ListEmptyComponent={!loading ? <Text style={styles.empty}>{t('attendanceDevices.empty')}</Text> : undefined}
           renderItem={({ item }) => (
             <View style={styles.row}>
               <View style={styles.rowHeader}>

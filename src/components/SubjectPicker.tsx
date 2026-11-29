@@ -85,7 +85,7 @@ export default function SubjectPicker({ schoolId, selectedId, onSelect }: Props)
               data={subjects}
               keyExtractor={(item) => item.id}
               style={styles.list}
-              ListEmptyComponent={!loading ? <Text style={styles.empty}>No subjects yet.</Text> : null}
+              ListEmptyComponent={!loading ? <Text style={styles.empty}>No subjects yet.</Text> : undefined}
               renderItem={({ item }) => (
                 <Pressable
                   style={[styles.option, selectedId === item.id && styles.optionSelected]}

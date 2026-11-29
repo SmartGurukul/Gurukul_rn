@@ -706,8 +706,8 @@ export function TutorSessionScreen({ route, navigation }: Props) {
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-            ListHeaderComponent={diagnosticSummary}
-            ListFooterComponent={endCardView}
+            ListHeaderComponent={diagnosticSummary ?? undefined}
+            ListFooterComponent={endCardView ?? undefined}
           />
 
           {sending && (

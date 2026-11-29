@@ -362,7 +362,7 @@ export function AiMisuseLogScreen({ navigation, route }: Props) {
     refreshControl: <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />,
     onEndReached: handleLoadMore,
     onEndReachedThreshold: 0.5,
-    ListFooterComponent: loadingMore ? <ActivityIndicator style={styles.loader} color={accent.base} /> : null,
+    ListFooterComponent: loadingMore ? <ActivityIndicator style={styles.loader} color={accent.base} /> : undefined,
     contentContainerStyle: [styles.listContent, { paddingBottom: listBottom }],
   };
 
