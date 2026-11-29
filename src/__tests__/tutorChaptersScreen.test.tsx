@@ -108,6 +108,7 @@ const noSessions: TutorSessionList = { sessions: [] };
 /** The Phase 2 knowledge map of chapter 1: one point per mastery band plus one never met. */
 const chapterMap: TutorChapterMap = {
   chapterId: 'jesc1-c01',
+  topics: [{ topicId: 'tp1', number: '1.1', title: 'Chemical reactions', mastery: 0.6, pointCount: 2 }],
   points: [
     { id: 'jesc1-c01-k1', topicId: 'tp1', title: 'What a chemical reaction is', description: 'A change that makes a new substance.', prerequisiteIds: [], mastery: 0.9, attempts: 4, misconceptions: [] },
     { id: 'jesc1-c01-k2', topicId: 'tp1', title: 'Balancing an equation', description: 'The same atoms on both sides.', prerequisiteIds: ['jesc1-c01-k1'], mastery: 0.5, attempts: 3, misconceptions: ['Changing subscripts to balance'] },

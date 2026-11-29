@@ -3935,6 +3935,19 @@
   },
   "tutor": {
     "title": "AI Tutor",
+    "subjects": {
+      "title": "Choose a subject",
+      "chapterCount": "{{count}} chapters"
+    },
+    "journey": {
+      "chapterEyebrow": "Chapter {{number}} · {{count}} topics",
+      "topicEyebrow": "Topic {{number}}",
+      "topicLabel": "Topic",
+      "start": "Start",
+      "continue": "Continue",
+      "review": "Review",
+      "noTopics": "No topics yet for this chapter."
+    },
     "tile": {
       "title": "AI Tutor",
       "description": "Learn a chapter with your own tutor",
