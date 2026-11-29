@@ -1,4 +1,4 @@
-const { withAndroidManifest } = require('@expo/config-plugins');
+const { withAndroidManifest } = require('expo/config-plugins');
 
 const PERMISSION = 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK';
 const SERVICE = 'expo.modules.audio.service.AudioControlsService';
