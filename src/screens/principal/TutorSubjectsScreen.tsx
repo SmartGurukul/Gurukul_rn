@@ -31,7 +31,7 @@ function subjectMastery(chapters: TutorChapterOption[]): number | null {
  * up, this week's quiz, then the student's subjects as tiles. Tapping a subject opens its chapter
  * journey. Subjects with a chapter ready for the tutor come first.
  */
-export function TutorSubjectsScreen({ navigation }: Props) {
+export function TutorSubjectsScreen({ navigation, embedded }: Props & { embedded?: boolean }) {
   const { t } = useTranslation();
   const schoolId = useSchoolId();
   const [access, setAccess] = useState<TutorAccess | null>(null);
@@ -71,21 +71,23 @@ export function TutorSubjectsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      <ScreenHeader
-        title={t('tutor.title')}
-        subtitle={grade ? t('tutor.chapters.grade', { grade }) : undefined}
-        onBack={() => navigation.goBack()}
-        rightAction={
-          <Pressable
-            style={headerButtonStyle}
-            onPress={() => navigation.navigate('TutorSessions')}
-            accessibilityRole="button"
-            accessibilityLabel={t('tutor.sessions.title')}
-          >
-            <FontAwesome5 name="history" size={16} color={colors.textPrimary} />
-          </Pressable>
-        }
-      />
+      {!embedded && (
+        <ScreenHeader
+          title={t('tutor.title')}
+          subtitle={grade ? t('tutor.chapters.grade', { grade }) : undefined}
+          onBack={() => navigation.goBack()}
+          rightAction={
+            <Pressable
+              style={headerButtonStyle}
+              onPress={() => navigation.navigate('TutorSessions')}
+              accessibilityRole="button"
+              accessibilityLabel={t('tutor.sessions.title')}
+            >
+              <FontAwesome5 name="history" size={16} color={colors.textPrimary} />
+            </Pressable>
+          }
+        />
+      )}
       <ScreenContainer>
         {loading ? (
           <ActivityIndicator color={colors.primary} style={styles.loading} />

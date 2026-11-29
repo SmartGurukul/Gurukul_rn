@@ -60,7 +60,7 @@ const GRID = 28;
  * Teachers and admins see hidden chapters as dimmed steps and can hide or show one with a long
  * press. The last payload is cached per section so the journey still reads offline.
  */
-export function ResourcesScreen({ route, navigation }: Props) {
+export function ResourcesScreen({ route, navigation, embedded }: Props & { embedded?: boolean }) {
   const { t } = useTranslation();
   const schoolId = useSchoolId();
   const { session } = useAuth();
@@ -271,11 +271,13 @@ export function ResourcesScreen({ route, navigation }: Props) {
   return (
     <View style={styles.root}>
       <SubjectBackdrop subjectKey={subject?.curriculumSubjectKey ?? null} />
-      <ScreenHeader
-        title={`${classSection.className} - ${classSection.section}`}
-        subtitle={t('resources.title')}
-        onBack={() => navigation.goBack()}
-      />
+      {!embedded && (
+        <ScreenHeader
+          title={`${classSection.className} - ${classSection.section}`}
+          subtitle={t('resources.title')}
+          onBack={() => navigation.goBack()}
+        />
+      )}
       <ScreenContainer style={styles.scroll}>
         {offline ? (
           <View style={styles.offline}>

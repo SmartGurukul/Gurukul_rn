@@ -62,7 +62,7 @@ const MODES: {
   },
 ];
 
-export function GamificationHubScreen({ navigation }: Props) {
+export function GamificationHubScreen({ navigation, embedded }: Props & { embedded?: boolean }) {
   const { t } = useTranslation();
   const schoolId = useSchoolId();
   const [profile, setProfile] = useState<GameProfileResponse | null>(null);
@@ -120,7 +120,7 @@ export function GamificationHubScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      <ScreenHeader title={t('games.hub.title')} onBack={() => navigation.goBack()} />
+      {!embedded && <ScreenHeader title={t('games.hub.title')} onBack={() => navigation.goBack()} />}
       <ScreenContainer>
         {loading && <ActivityIndicator color={colors.primary} style={styles.loading} />}
         {error && <ErrorNotice message={error} />}
