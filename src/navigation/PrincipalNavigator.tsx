@@ -1,5 +1,10 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { useAuth } from '../context/AuthContext';
+import { useSchoolId } from '../context/SchoolContext';
+import { isPublicSchool } from '../config/publicSchool';
+import { LearnerTabs } from './LearnerTabs';
+
 import { AdmissionDetailScreen } from '../screens/principal/AdmissionDetailScreen';
 import { AdmissionsListScreen } from '../screens/principal/AdmissionsListScreen';
 import { NewAdmissionScreen } from '../screens/principal/NewAdmissionScreen';
@@ -144,14 +149,19 @@ import type { PrincipalStackParamList } from '../types/principal';
 const Stack = createNativeStackNavigator<PrincipalStackParamList>();
 
 export function PrincipalNavigator() {
+  const { session } = useAuth();
+  const schoolId = useSchoolId();
+  // Public ("Learner") students land on the 3-tab bottom nav; everyone else on the dashboard.
+  const publicLearner = session.ownerType === 'STUDENT' && isPublicSchool(schoolId);
   return (
     <Stack.Navigator
-      initialRouteName="PrincipalDashboard"
+      initialRouteName={publicLearner ? 'LearnerTabs' : 'PrincipalDashboard'}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
       }}
     >
+        <Stack.Screen name="LearnerTabs" component={LearnerTabs} />
         <Stack.Screen name="PrincipalDashboard" component={PrincipalDashboardScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="PushDebug" component={PushDebugScreen} />
