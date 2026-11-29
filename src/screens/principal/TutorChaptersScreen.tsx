@@ -6,11 +6,12 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'rea
 
 import { getErrorMessage } from '../../api/errorMessage';
 import { getMyTutorAccess, getTutorChapterMap, getTutorChapters, listTutorSessions, startTutorSession } from '../../api/tutor';
-import type { TutorAccess, TutorChapterOption, TutorKnowledgePoint, TutorSessionMode, TutorSessionSummary } from '../../api/types';
+import type { Board, TutorAccess, TutorChapterOption, TutorKnowledgePoint, TutorSessionMode, TutorSessionSummary } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
 import { StatusChip } from '../../components/StatusChip';
+import { TutorBoardChip } from '../../components/tutor/TutorBoardChip';
 import { useSchoolId } from '../../context/SchoolContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
@@ -60,6 +61,7 @@ export function TutorChaptersScreen({ navigation }: Props) {
   const [access, setAccess] = useState<TutorAccess | null>(null);
   const [chapters, setChapters] = useState<TutorChapterOption[] | null>(null);
   const [grade, setGrade] = useState<number | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
   const [current, setCurrent] = useState<TutorSessionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +102,7 @@ export function TutorChaptersScreen({ navigation }: Props) {
       setAccess(accessRes);
       setChapters(chaptersRes.chapters);
       setGrade(chaptersRes.grade);
+      setBoard(chaptersRes.board ?? null);
       setCurrent(activeSession(sessionsRes.sessions));
       for (const chapter of chaptersRes.chapters) {
         if (chapter.ingested && chapter.lastSessionAt) loadMap(chapter.chapterId);
@@ -155,7 +158,9 @@ export function TutorChaptersScreen({ navigation }: Props) {
             <FontAwesome5 name="history" size={16} color={colors.textPrimary} />
           </Pressable>
         }
-      />
+      >
+        {board && <TutorBoardChip schoolId={schoolId} board={board} onChanged={load} />}
+      </ScreenHeader>
       <ScreenContainer>
         {loading ? (
           <ActivityIndicator color={colors.primary} style={styles.loading} />
