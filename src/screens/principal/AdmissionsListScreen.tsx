@@ -87,7 +87,7 @@ export function AdmissionsListScreen({ navigation }: Props) {
               <Text style={styles.empty}>
                 {error ? t('admissions.loadError') : stage ? t('admissions.emptyFiltered') : t('admissions.empty')}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('AdmissionDetail', { admissionId: item.id })}>

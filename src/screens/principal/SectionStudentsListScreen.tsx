@@ -46,7 +46,7 @@ export function SectionStudentsListScreen({ route, navigation }: Props) {
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={students}
           keyExtractor={(item) => item.id}
-          ListEmptyComponent={!loading ? <Text style={styles.empty}>0 students in this section.</Text> : null}
+          ListEmptyComponent={!loading ? <Text style={styles.empty}>0 students in this section.</Text> : undefined}
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('StudentDetail', { student: item })}>
               <AvatarBadge name={item.name} accentKey="students" />

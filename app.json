@@ -104,6 +104,7 @@
       ],
       "expo-asset",
       "expo-secure-store",
+      "expo-video",
       "./plugins/withNoMediaPlaybackFgs.js"
     ],
     "extra": {

@@ -72,7 +72,7 @@ export function MyFeesScreen({ navigation }: Props) {
           ListEmptyComponent={
             !loading ? (
               <Text style={styles.empty}>{error ? t('myFees.loadError') : t('myFees.empty')}</Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => {
             const dueNote = billDueNote(item, t);

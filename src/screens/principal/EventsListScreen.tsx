@@ -126,7 +126,7 @@ export function EventsListScreen({ navigation }: Props) {
           ListEmptyComponent={
             !loading ? (
               <Text style={styles.empty}>{error ? 'Could not load events.' : 'No events yet.'}</Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('EventDetail', { eventId: item.id })}>

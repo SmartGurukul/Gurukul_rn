@@ -1,4 +1,4 @@
-import { requireOptionalNativeModule } from 'expo-modules-core';
+import { requireOptionalNativeModule } from 'expo';
 
 export interface DeviceChecks {
   /** Android: Developer options are on, which is where a fake GPS app is picked as mock location app. */

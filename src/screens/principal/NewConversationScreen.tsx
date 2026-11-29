@@ -119,7 +119,7 @@ export function NewConversationScreen({ navigation }: Props) {
           scrollEnabled={false}
           keyExtractor={(item) => `${item.ownerType}:${item.ownerId}`}
           ListEmptyComponent={
-            !loading && !error ? <Text style={styles.empty}>{query ? 'No match found.' : 'No one to message yet.'}</Text> : null
+            !loading && !error ? <Text style={styles.empty}>{query ? 'No match found.' : 'No one to message yet.'}</Text> : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => handleSelect(item)} disabled={creatingId === item.ownerId}>

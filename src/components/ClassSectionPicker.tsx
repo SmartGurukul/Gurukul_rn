@@ -89,7 +89,7 @@ export default function ClassSectionPicker({ schoolId, selectedId, onSelect }: P
               data={sections}
               keyExtractor={(item) => item.id}
               style={styles.list}
-              ListEmptyComponent={!loading ? <Text style={styles.empty}>{t('classSection.picker.empty')}</Text> : null}
+              ListEmptyComponent={!loading ? <Text style={styles.empty}>{t('classSection.picker.empty')}</Text> : undefined}
               renderItem={({ item }) => (
                 <Pressable
                   style={[styles.option, selectedId === item.id && styles.optionSelected]}

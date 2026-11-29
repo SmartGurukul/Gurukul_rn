@@ -555,7 +555,7 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           extraData={rowState}
-          ListFooterComponent={showTyping ? <Text style={styles.typing}>{t('helpdeskBot.typing')}</Text> : null}
+          ListFooterComponent={showTyping ? <Text style={styles.typing}>{t('helpdeskBot.typing')}</Text> : undefined}
           contentContainerStyle={styles.listContent}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         />

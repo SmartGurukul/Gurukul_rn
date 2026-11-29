@@ -62,4 +62,4 @@ jobs:
         run: |
           MESSAGE="$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c1-200)"
           eas update --channel "$CHANNEL" --environment preview --platform all --message "$MESSAGE" --non-interactive
-          echo "Open in Expo Go: exp://u.expo.dev/f610c224-f96d-4706-a22c-38f27170b00c?channel-name=$CHANNEL&runtime-version=exposdk:57.0.0"
+          echo "Open in Expo Go: exp://u.expo.dev/f610c224-f96d-4706-a22c-38f27170b00c?channel-name=$CHANNEL&runtime-version=exposdk:58.0.0"

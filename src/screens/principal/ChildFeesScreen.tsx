@@ -88,7 +88,7 @@ export function ChildFeesScreen({ route, navigation }: Props) {
           ListEmptyComponent={
             !loading ? (
               <Text style={styles.empty}>{error ? t('childFees.loadError') : t('childFees.empty')}</Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => {
             const dueNote = billDueNote(item, t);

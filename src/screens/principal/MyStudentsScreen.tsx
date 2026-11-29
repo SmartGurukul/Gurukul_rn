@@ -63,7 +63,7 @@ export function MyStudentsScreen({ navigation }: Props) {
               <Text style={styles.empty}>
                 {error ? 'Could not load your classes.' : "You aren't assigned to any class yet."}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('SectionStudentsList', { classSection: item })}>
