@@ -183,8 +183,11 @@ export default function App() {
   };
 
   // Several requests can fail on the same dead session at once - only the first one logs out.
+  // The server already ended this session, but the phone still needs unbinding from the
+  // family's pushes: logout accepts the dead refresh token as proof of which login it was.
   const handleSessionExpired = () => {
     if (!getAuthToken()) return;
+    endSessionOnServer({ accessToken: getAuthToken(), refreshToken: getRefreshToken(), schoolId });
     endSession();
     setSessionExpiredNotice((n) => n + 1);
   };
