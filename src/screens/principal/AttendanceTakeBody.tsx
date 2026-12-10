@@ -16,6 +16,7 @@ import { useBottomInset } from '../../hooks/useBottomInset';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { getErrorMessage } from '../../api/errorMessage';
 import { ErrorNotice } from '../../components/ErrorNotice';
+import { localToday } from '../../utils/assessmentStatus';
 
 interface Props {
   classSection: ClassSection;
@@ -48,7 +49,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
   const { session } = useAuth();
   const isAdmin = session.role === 'ADMIN';
 
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localToday());
   const [roster, setRoster] = useState<Student[]>([]);
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [methods, setMethods] = useState<Record<string, AttendanceMethod | null>>({});
@@ -102,12 +103,19 @@ export function AttendanceTakeBody({ classSection }: Props) {
     };
   }, [isAdmin, showTeacherSearch, teacherQuery, schoolId]);
 
-  const handleLoadDate = () => {
-    setLoadingDate(true);
-    setError(null);
+  // The marks on screen always belong to the selected date: every date change (and the first
+  // render) drops whatever was loaded or tapped and loads that date's saved register. Keeping the
+  // previous day's marks across a date change let Monday's register be saved onto Tuesday, where
+  // the server overwrites silently and an ABSENT on today sends real parent alerts.
+  useEffect(() => {
+    let cancelled = false;
+    setStatuses({});
+    setMethods({});
     setSuccess(false);
+    setLoadingDate(true);
     getSectionAttendance(schoolId, classSection.id, date)
       .then((res) => {
+        if (cancelled) return;
         const nextStatuses: Record<string, AttendanceStatus> = {};
         const nextMethods: Record<string, AttendanceMethod | null> = {};
         res.entries.forEach((entry) => {
@@ -118,11 +126,13 @@ export function AttendanceTakeBody({ classSection }: Props) {
         setMethods(nextMethods);
       })
       .catch(() => {
-        setStatuses({});
-        setMethods({});
+        // No saved register for this date (or it could not be read): start blank.
       })
-      .finally(() => setLoadingDate(false));
-  };
+      .finally(() => !cancelled && setLoadingDate(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [schoolId, classSection.id, date]);
 
   const setStatus = (studentId: string, status: AttendanceStatus) => {
     setStatuses((prev) => ({ ...prev, [studentId]: status }));
@@ -193,9 +203,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
           </View>
           <View style={styles.heroDate}>
             <DatePickerField label="Date" value={date} onChange={setDate} />
-            <Pressable style={styles.loadButton} onPress={handleLoadDate} disabled={loadingDate} accessibilityRole="button">
-              <Text style={styles.loadButtonText}>{loadingDate ? 'Loading…' : 'Load saved'}</Text>
-            </Pressable>
+            {loadingDate ? <ActivityIndicator color={tints.mint.fg} style={styles.loadingDate} /> : null}
           </View>
         </View>
 
@@ -313,9 +321,9 @@ export function AttendanceTakeBody({ classSection }: Props) {
       {roster.length > 0 && (
         <View style={[styles.footer, { paddingBottom: footerBottom, bottom: keyboardInset }]}>
           <Pressable
-            style={[styles.submit, (!canSubmit || submitting) && styles.disabled]}
+            style={[styles.submit, (!canSubmit || submitting || loadingDate) && styles.disabled]}
             onPress={handleSubmit}
-            disabled={!canSubmit || submitting}
+            disabled={!canSubmit || submitting || loadingDate}
             accessibilityRole="button"
           >
             <Text style={styles.submitText}>{submitting ? 'Saving…' : 'Submit attendance'}</Text>
@@ -344,16 +352,7 @@ const styles = StyleSheet.create({
   barFill: { height: 8, borderRadius: 4, backgroundColor: colors.success },
   heroDate: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, marginTop: spacing.md },
   label: { fontFamily: fonts.bodySemibold, fontSize: 13, lineHeight: 18, color: colors.textSecondary, marginBottom: spacing.sm },
-  loadButton: {
-    height: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  loadButtonText: { color: tints.mint.fg, fontFamily: fonts.headingMedium, fontSize: 13 },
+  loadingDate: { marginBottom: spacing.lg + 12 },
   loading: { marginVertical: spacing.md },
   success: { color: colors.success, marginVertical: spacing.md, fontFamily: fonts.bodySemibold, fontSize: 14 },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: spacing.lg, fontFamily: fonts.body, fontSize: 15 },
