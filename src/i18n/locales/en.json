@@ -1992,7 +1992,10 @@
       "title": "Student registration",
       "subtitle": "Enter your registration number to link your account",
       "registrationNumber": "Registration number",
-      "registrationNumberPlaceholder": "e.g. as given by your school"
+      "registrationNumberPlaceholder": "e.g. as given by your school",
+      "parentContact": "Parent's mobile number",
+      "parentContactPlaceholder": "10-digit number on the school record",
+      "parentContactHint": "The parent or guardian mobile number on your admission record. If the school has none on file, ask for an invite code instead."
     },
     "parent": {
       "title": "Parent registration",

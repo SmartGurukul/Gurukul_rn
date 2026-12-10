@@ -1325,6 +1325,8 @@ export interface RegistrationSubmittedResponse {
 // once known, screens just bind to these types.
 export interface RegisterStudentRequest {
   registrationNumber: string;
+  /** The parent/guardian phone on the admission record: the proof that this is the student. */
+  parentContact: string;
   username: string;
   password: string;
 }
