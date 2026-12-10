@@ -68,6 +68,9 @@ import { AcademicHelperScreen } from '../screens/principal/AcademicHelperScreen'
 // AI Tutor (student)
 import { TutorChapterJourneyScreen } from '../screens/principal/TutorChapterJourneyScreen';
 import { TutorChaptersScreen } from '../screens/principal/TutorChaptersScreen';
+import { TutorCompanionSetupScreen } from '../screens/principal/TutorCompanionSetupScreen';
+import { TutorHomeScreen } from '../screens/principal/TutorHomeScreen';
+import { TutorMemoryScreen } from '../screens/principal/TutorMemoryScreen';
 import { TutorSubjectsScreen } from '../screens/principal/TutorSubjectsScreen';
 import { TutorTopicJourneyScreen } from '../screens/principal/TutorTopicJourneyScreen';
 import { TutorQuizScreen } from '../screens/principal/TutorQuizScreen';
@@ -294,6 +297,9 @@ export function PrincipalNavigator() {
         <Stack.Screen name="TransportHub" component={TransportHubScreen} />
         <Stack.Screen name="BusTripDetail" component={BusTripDetailScreen} />
         {/* AI Tutor (student) */}
+        <Stack.Screen name="TutorHome" component={TutorHomeScreen} />
+        <Stack.Screen name="TutorCompanionSetup" component={TutorCompanionSetupScreen} />
+        <Stack.Screen name="TutorMemory" component={TutorMemoryScreen} />
         <Stack.Screen name="TutorSubjects" component={TutorSubjectsScreen} />
         <Stack.Screen name="TutorChapterJourney" component={TutorChapterJourneyScreen} />
         <Stack.Screen name="TutorTopicJourney" component={TutorTopicJourneyScreen} />

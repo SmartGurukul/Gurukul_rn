@@ -3972,6 +3972,68 @@
       "switchToCompanion": "Switch to tutor",
       "voiceOffUseText": "Voice isn't available right now — switch to text to keep going."
     },
+    "home": {
+      "unnamed": "Your tutor",
+      "subtitle": "Your own tutor",
+      "edit": "Change name or look",
+      "hatch": "Meet your tutor",
+      "talk": "Talk to {{name}}",
+      "resume": "Continue with {{name}}",
+      "pickChapter": "Pick a chapter from Subjects to start.",
+      "streak_one": "{{count}} day streak",
+      "streak_other": "{{count}} day streak",
+      "thisWeek_one": "{{count}} session this week",
+      "thisWeek_other": "{{count}} sessions this week",
+      "subjects": "Subjects",
+      "memory": "What {{name}} remembers",
+      "handsFree": "Hands-free",
+      "handsFreeOn": "Listening starts by itself after {{name}} speaks",
+      "handsFreeOff": "Tap the mic to speak"
+    },
+    "setup": {
+      "titleFirst": "Meet your tutor",
+      "titleEdit": "Your tutor",
+      "look": "Pick a look",
+      "name": "Give it a name",
+      "namePlaceholder": "A name, up to 24 letters",
+      "personality": "How should it talk?",
+      "hatch": "Let's go!",
+      "hatched": "{{name}} is ready!",
+      "saved": "Saved",
+      "looks": {
+        "VIOLET": "Violet",
+        "TEAL": "Teal",
+        "CORAL": "Coral",
+        "SUNNY": "Sunny"
+      },
+      "personalities": {
+        "CHEERFUL": {
+          "title": "Cheerful",
+          "text": "Upbeat, quick to celebrate small wins."
+        },
+        "CALM": {
+          "title": "Calm",
+          "text": "Steady and unhurried, reassuring when it gets hard."
+        },
+        "FUNNY": {
+          "title": "Funny",
+          "text": "A light joke or a fun comparison now and then."
+        }
+      }
+    },
+    "memory": {
+      "title": "What {{name}} remembers",
+      "intro": "{{name}} keeps short notes on how you learn, so each session starts where you are.",
+      "meta_one": "From {{count}} session · updated {{date}}",
+      "meta_other": "From {{count}} sessions · updated {{date}}",
+      "note": "Your mastery and past sessions are your progress and stay. Clearing only forgets these notes.",
+      "clear": "Clear what it remembers",
+      "clearTitle": "Clear memory?",
+      "clearMessage": "{{name}} will forget its notes about how you learn. Your progress stays.",
+      "clearConfirm": "Clear",
+      "cleared": "Cleared",
+      "empty": "{{name}} has no notes yet. Finish a session and they appear here."
+    },
     "subjects": {
       "title": "Choose a subject",
       "chapterCount": "{{count}} chapters"

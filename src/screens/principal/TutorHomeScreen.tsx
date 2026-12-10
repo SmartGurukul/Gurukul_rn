@@ -1,0 +1,271 @@
+import { FontAwesome5 } from '@expo/vector-icons';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { getErrorMessage } from '../../api/errorMessage';
+import { getMyTutorAccess, getMyTutorCompanion, startTutorSession } from '../../api/tutor';
+import type { TutorAccess, TutorCompanionHome } from '../../api/types';
+import { ErrorNotice } from '../../components/ErrorNotice';
+import { ScreenContainer } from '../../components/ScreenContainer';
+import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
+import { COMPANION_PALETTES, TutorCompanion } from '../../components/TutorCompanion';
+import { useSchoolId } from '../../context/SchoolContext';
+import { colors, radius, spacing, tints } from '../../theme/colors';
+import { fonts } from '../../theme/typography';
+import type { PrincipalStackParamList } from '../../types/principal';
+import { accessReasonKey } from '../../utils/tutor';
+
+type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorHome'>;
+
+/**
+ * The companion home (workspace specs/ai-tutor-companion): the student's named tutor lives here. It
+ * greets them with the day's check-in, shows the streak and this week's sessions, and one big button
+ * starts (or resumes) a voice session on the chapter it suggests. Subjects, the weekly quiz, past
+ * sessions and "what it remembers" are a row of links below. Until the student hatches a companion,
+ * the character sits unnamed with a "Meet your tutor" button.
+ */
+export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: boolean }) {
+  const { t } = useTranslation();
+  const schoolId = useSchoolId();
+  const [home, setHome] = useState<TutorCompanionHome | null>(null);
+  const [access, setAccess] = useState<TutorAccess | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [homeRes, accessRes] = await Promise.all([getMyTutorCompanion(schoolId), getMyTutorAccess(schoolId)]);
+      setHome(homeRes);
+      setAccess(accessRes);
+    } catch (e) {
+      setError(getErrorMessage(e));
+    }
+  }, [schoolId]);
+
+  useEffect(() => {
+    setLoading(true);
+    load().finally(() => setLoading(false));
+  }, [load]);
+
+  useEffect(() => navigation.addListener('focus', () => void load()), [navigation, load]);
+
+  const companion = home?.companion ?? null;
+  const name = companion?.name ?? t('tutor.home.unnamed');
+  const look = companion?.look ?? 'VIOLET';
+  const allowed = access?.allowed ?? false;
+  const next = home?.suggestedChapter ?? null;
+
+  const talk = async () => {
+    if (!next || starting) return;
+    if (next.activeSessionId) {
+      navigation.navigate('TutorSession', { sessionId: next.activeSessionId });
+      return;
+    }
+    setStarting(true);
+    setStartError(null);
+    try {
+      const session = await startTutorSession(schoolId, next.chapterId, 'VOICE');
+      navigation.navigate('TutorSession', { sessionId: session.id, session });
+    } catch (e) {
+      setStartError(getErrorMessage(e));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const links: { key: string; icon: string; label: string; onPress: () => void }[] = [
+    { key: 'subjects', icon: 'book-open', label: t('tutor.home.subjects'), onPress: () => navigation.navigate('TutorSubjects') },
+    { key: 'quiz', icon: 'clipboard-check', label: t('tutor.chapters.weeklyQuiz'), onPress: () => navigation.navigate('TutorQuiz') },
+    { key: 'sessions', icon: 'history', label: t('tutor.sessions.title'), onPress: () => navigation.navigate('TutorSessions') },
+    { key: 'memory', icon: 'brain', label: t('tutor.home.memory', { name }), onPress: () => navigation.navigate('TutorMemory') },
+  ];
+
+  return (
+    <View style={styles.root}>
+      {!embedded && (
+        <ScreenHeader
+          title={companion ? name : t('tutor.title')}
+          subtitle={companion ? t('tutor.home.subtitle') : undefined}
+          onBack={() => navigation.goBack()}
+          rightAction={
+            companion ? (
+              <Pressable
+                style={headerButtonStyle}
+                onPress={() => navigation.navigate('TutorCompanionSetup', { first: false })}
+                accessibilityRole="button"
+                accessibilityLabel={t('tutor.home.edit')}
+                testID="tutor-home-edit"
+              >
+                <FontAwesome5 name="pen" size={14} color={colors.textPrimary} />
+              </Pressable>
+            ) : undefined
+          }
+        />
+      )}
+      <ScreenContainer>
+        {loading ? (
+          <ActivityIndicator color={colors.primary} style={styles.loading} />
+        ) : error ? (
+          <ErrorNotice message={error} />
+        ) : (
+          <>
+            <View style={[styles.stage, { backgroundColor: COMPANION_PALETTES[look].face }]} testID="tutor-home-stage">
+              <View style={[styles.halo, { backgroundColor: COMPANION_PALETTES[look].body }]} />
+              <TutorCompanion state={allowed ? 'idle' : 'thinking'} size={188} look={look} />
+              {companion && (
+                <View style={styles.chips}>
+                  <View style={styles.chip} testID="tutor-home-streak">
+                    <FontAwesome5 name="fire" size={12} color={tints.marigold.fg} />
+                    <Text style={styles.chipText}>{t('tutor.home.streak', { count: home?.streakDays ?? 0 })}</Text>
+                  </View>
+                  <View style={styles.chip}>
+                    <FontAwesome5 name="calendar-check" size={12} color={tints.violet.fg} />
+                    <Text style={styles.chipText}>{t('tutor.home.thisWeek', { count: home?.sessionsThisWeek ?? 0 })}</Text>
+                  </View>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.bubble} testID="tutor-home-checkin">
+              <View style={styles.bubbleTail} />
+              <Text style={styles.bubbleText}>{home?.checkIn}</Text>
+            </View>
+
+            {!companion ? (
+              <Pressable
+                style={styles.primaryButton}
+                onPress={() => navigation.navigate('TutorCompanionSetup', { first: true })}
+                accessibilityRole="button"
+                testID="tutor-home-hatch"
+              >
+                <FontAwesome5 name="egg" size={16} color={colors.white} />
+                <Text style={styles.primaryButtonText}>{t('tutor.home.hatch')}</Text>
+              </Pressable>
+            ) : !allowed ? (
+              <View style={[styles.locked, { backgroundColor: tints.marigold.bg }]} accessibilityRole="summary">
+                <View style={styles.lockRow}>
+                  <FontAwesome5 name="crown" size={14} color={tints.marigold.fg} />
+                  <Text style={[styles.lockLabel, { color: tints.marigold.fg }]}>{t('tutor.access.premium')}</Text>
+                </View>
+                <Text style={styles.lockText}>{t(accessReasonKey(access?.reason))}</Text>
+              </View>
+            ) : (
+              <>
+                <Pressable
+                  style={[styles.primaryButton, (!next || starting) && styles.disabled]}
+                  onPress={() => void talk()}
+                  disabled={!next || starting}
+                  accessibilityRole="button"
+                  testID="tutor-home-talk"
+                >
+                  {starting ? <ActivityIndicator color={colors.white} /> : <FontAwesome5 name="microphone" size={16} color={colors.white} />}
+                  <Text style={styles.primaryButtonText}>
+                    {next?.activeSessionId ? t('tutor.home.resume', { name }) : t('tutor.home.talk', { name })}
+                  </Text>
+                </Pressable>
+                {next ? (
+                  <Text style={styles.nextHint} numberOfLines={2}>
+                    {next.subjectName} · {next.chapterTitle}
+                  </Text>
+                ) : (
+                  <Text style={styles.nextHint}>{t('tutor.home.pickChapter')}</Text>
+                )}
+                {startError ? <ErrorNotice message={startError} /> : null}
+              </>
+            )}
+
+            <View style={styles.links}>
+              {links.map((link) => (
+                <Pressable key={link.key} style={styles.link} onPress={link.onPress} accessibilityRole="button" testID={`tutor-home-${link.key}`}>
+                  <View style={styles.linkIcon}>
+                    <FontAwesome5 name={link.icon} size={16} color={tints.violet.fg} />
+                  </View>
+                  <Text style={styles.linkText} numberOfLines={2}>
+                    {link.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
+      </ScreenContainer>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  loading: { marginTop: spacing.xxl },
+  stage: {
+    borderRadius: radius.xxl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  halo: { position: 'absolute', width: 260, height: 260, borderRadius: 130, top: -70, opacity: 0.08 },
+  chips: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+  },
+  chipText: { fontFamily: fonts.bodySemibold, fontSize: 13, color: colors.textPrimary },
+  bubble: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xxl,
+    padding: spacing.lg,
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  bubbleTail: {
+    position: 'absolute',
+    top: -8,
+    left: '50%',
+    marginLeft: -8,
+    width: 16,
+    height: 16,
+    backgroundColor: colors.surface,
+    transform: [{ rotate: '45deg' }],
+  },
+  bubbleText: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: colors.textPrimary, textAlign: 'center' },
+  primaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.md + 2,
+    paddingHorizontal: spacing.lg,
+  },
+  primaryButtonText: { fontFamily: fonts.headingMedium, fontSize: 17, color: colors.white },
+  disabled: { opacity: 0.6 },
+  nextHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm },
+  locked: { borderRadius: radius.xxl, padding: spacing.lg, gap: spacing.xs },
+  lockRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  lockLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16 },
+  lockText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xl },
+  link: {
+    width: '48%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xxl,
+    padding: spacing.md,
+  },
+  linkIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: tints.violet.bg, alignItems: 'center', justifyContent: 'center' },
+  linkText: { flex: 1, fontFamily: fonts.bodySemibold, fontSize: 14, lineHeight: 18, color: colors.textPrimary },
+});

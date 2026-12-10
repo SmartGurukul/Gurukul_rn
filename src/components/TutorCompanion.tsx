@@ -31,8 +31,21 @@ function useReduceMotion(): boolean {
   return reduce;
 }
 
-const VIOLET = colors.primary;
-const VIOLET_DEEP = '#4C1D95';
+/** The character's palettes (specs/ai-tutor-companion): the student picks one when hatching. */
+export type CompanionLook = 'VIOLET' | 'TEAL' | 'CORAL' | 'SUNNY';
+
+interface Palette {
+  body: string;
+  deep: string;
+  face: string;
+}
+
+export const COMPANION_PALETTES: Record<CompanionLook, Palette> = {
+  VIOLET: { body: colors.primary, deep: '#4C1D95', face: '#F5F3FF' },
+  TEAL: { body: '#0D9488', deep: '#134E4A', face: '#F0FDFA' },
+  CORAL: { body: '#F26B5B', deep: '#7F1D1D', face: '#FFF5F2' },
+  SUNNY: { body: '#F5A524', deep: '#78350F', face: '#FFFBEB' },
+};
 
 /**
  * A code-drawn robot companion (react-native-svg) with five animated states, driven only by the
@@ -40,12 +53,13 @@ const VIOLET_DEEP = '#4C1D95';
  * a Lottie/Rive asset without touching the session screen.
  */
 /** One bouncing "thinking" dot. Module-scoped so it isn't recreated on every render. */
-function Dot({ v, x, size }: { v: Animated.Value; x: number; size: number }) {
+function Dot({ v, x, size, color }: { v: Animated.Value; x: number; size: number; color: string }) {
   return (
     <Animated.View
       style={[
         styles.dot,
         {
+          backgroundColor: color,
           width: size * 0.06,
           height: size * 0.06,
           borderRadius: size * 0.03,
@@ -59,8 +73,9 @@ function Dot({ v, x, size }: { v: Animated.Value; x: number; size: number }) {
   );
 }
 
-export function TutorCompanion({ state, size = 160 }: { state: CompanionState; size?: number }) {
+export function TutorCompanion({ state, size = 160, look = 'VIOLET' }: { state: CompanionState; size?: number; look?: CompanionLook }) {
   const reduceMotion = useReduceMotion();
+  const { body: VIOLET, deep: VIOLET_DEEP, face: FACE } = COMPANION_PALETTES[look] ?? COMPANION_PALETTES.VIOLET;
 
   const bob = useRef(new Animated.Value(0)).current; // idle/speaking float
   const bounce = useRef(new Animated.Value(0)).current; // celebrate hop
@@ -198,6 +213,7 @@ export function TutorCompanion({ state, size = 160 }: { state: CompanionState; s
         style={[
           styles.ring,
           {
+            borderColor: VIOLET,
             width: headW * 1.1,
             height: headW * 1.1,
             borderRadius: (headW * 1.1) / 2,
@@ -218,7 +234,7 @@ export function TutorCompanion({ state, size = 160 }: { state: CompanionState; s
           <Rect x={size * 0.3} y={headY + headH * 0.92} width={size * 0.4} height={size * 0.24} rx={size * 0.08} fill={VIOLET} opacity={0.9} />
           {/* head */}
           <Rect x={headX} y={headY} width={headW} height={headH} rx={size * 0.12} fill={VIOLET} />
-          <Rect x={headX + headW * 0.08} y={headY + headH * 0.1} width={headW * 0.84} height={headH * 0.8} rx={size * 0.09} fill="#F5F3FF" />
+          <Rect x={headX + headW * 0.08} y={headY + headH * 0.1} width={headW * 0.84} height={headH * 0.8} rx={size * 0.09} fill={FACE} />
         </Svg>
 
         {/* eyes (blink + look up) */}
@@ -263,9 +279,9 @@ export function TutorCompanion({ state, size = 160 }: { state: CompanionState; s
       {/* thinking dots */}
       {state === 'thinking' && (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Dot v={dot0} x={size * 0.42} size={size} />
-          <Dot v={dot1} x={size * 0.5} size={size} />
-          <Dot v={dot2} x={size * 0.58} size={size} />
+          <Dot v={dot0} x={size * 0.42} size={size} color={VIOLET} />
+          <Dot v={dot1} x={size * 0.5} size={size} color={VIOLET} />
+          <Dot v={dot2} x={size * 0.58} size={size} color={VIOLET} />
         </View>
       )}
 
@@ -287,7 +303,7 @@ export function TutorCompanion({ state, size = 160 }: { state: CompanionState; s
 }
 
 const styles = StyleSheet.create({
-  ring: { position: 'absolute', borderWidth: 3, borderColor: VIOLET },
-  dot: { position: 'absolute', backgroundColor: VIOLET },
+  ring: { position: 'absolute', borderWidth: 3 },
+  dot: { position: 'absolute' },
   sparkle: { position: 'absolute', backgroundColor: colors.warning },
 });

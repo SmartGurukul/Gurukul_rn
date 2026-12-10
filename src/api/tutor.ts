@@ -3,6 +3,9 @@ import type {
   TutorAccess,
   TutorChapterMap,
   TutorChaptersResponse,
+  TutorCompanionHome,
+  TutorCompanionProfile,
+  TutorCompanionSaveRequest,
   TutorDiagnosticAnswer,
   TutorDiagnosticResult,
   TutorQuizAnswersRequest,
@@ -94,4 +97,19 @@ export function transcribeTutorAudio(schoolId: string, file: { uri: string; name
   const form = new FormData();
   form.append('audio', file as unknown as Blob);
   return api.post<TutorTranscription>('/api/v1/tutor/transcribe', form, schoolId);
+}
+
+/** The companion home (workspace specs/ai-tutor-companion): character, streak, memory, check-in. */
+export function getMyTutorCompanion(schoolId: string) {
+  return api.get<TutorCompanionHome>('/api/v1/tutor/me/companion', schoolId);
+}
+
+/** Hatch or rename the companion. */
+export function saveMyTutorCompanion(schoolId: string, req: TutorCompanionSaveRequest) {
+  return api.put<TutorCompanionProfile>('/api/v1/tutor/me/companion', req, schoolId);
+}
+
+/** Forget the rolling profile the tutor keeps about the student. Mastery and sessions stay. */
+export function clearMyTutorMemory(schoolId: string) {
+  return api.delete<void>('/api/v1/tutor/me/companion/memory', schoolId);
 }

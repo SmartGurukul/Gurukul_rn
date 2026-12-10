@@ -3112,6 +3112,51 @@ export interface TutorAccess {
   voiceInputAvailable?: boolean;
 }
 
+/** The student's own tutor character (workspace specs/ai-tutor-companion). */
+export type TutorCompanionLook = 'VIOLET' | 'TEAL' | 'CORAL' | 'SUNNY';
+export type TutorCompanionPersonality = 'CHEERFUL' | 'CALM' | 'FUNNY';
+
+export interface TutorCompanionProfile {
+  name: string;
+  look: TutorCompanionLook;
+  personality: TutorCompanionPersonality;
+  createdAt: string;
+}
+
+export interface TutorCompanionMemory {
+  summary: string;
+  sessionsCovered: number;
+  updatedAt: string;
+}
+
+export interface TutorSuggestedChapter {
+  chapterId: string;
+  chapterTitle: string;
+  bookTitle: string;
+  subjectName: string;
+  /** The open session on this chapter, when there is one. */
+  activeSessionId: string | null;
+}
+
+/** The companion home: character (null until hatched), streak, memory and what to do next. */
+export interface TutorCompanionHome {
+  companion: TutorCompanionProfile | null;
+  /** Consecutive days (IST) with a closed session, ending today or yesterday. */
+  streakDays: number;
+  sessionsThisWeek: number;
+  lastSessionAt: string | null;
+  memory: TutorCompanionMemory | null;
+  suggestedChapter: TutorSuggestedChapter | null;
+  /** One line in the companion's voice for today. */
+  checkIn: string;
+}
+
+export interface TutorCompanionSaveRequest {
+  name: string;
+  look: TutorCompanionLook;
+  personality: TutorCompanionPersonality;
+}
+
 export interface TutorChapterOption {
   chapterId: string;
   bookCode: string;
