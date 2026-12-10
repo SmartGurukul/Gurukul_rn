@@ -26,11 +26,13 @@ jest.mock('expo-audio', () => ({
   requestRecordingPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false })),
   setAudioModeAsync: jest.fn(() => Promise.resolve()),
   useAudioRecorder: () => ({ uri: null, stop: jest.fn(), record: jest.fn(), prepareToRecordAsync: jest.fn() }),
+  useAudioRecorderState: () => ({ isRecording: false, durationMillis: 0, canRecord: true, metering: undefined }),
 }));
 jest.mock('../api/tutor', () => ({
   answerTutorDiagnostic: jest.fn(),
   closeTutorSession: jest.fn(),
   getMyTutorAccess: jest.fn(() => Promise.resolve({ allowed: true, voiceInputAvailable: false })),
+  getMyTutorCompanion: jest.fn(() => Promise.resolve({ companion: null, streakDays: 0, sessionsThisWeek: 0, lastSessionAt: null, memory: null, suggestedChapter: null, checkIn: '' })),
   getTutorSession: jest.fn(),
   sendTutorTurn: jest.fn(),
   transcribeTutorAudio: jest.fn(),

@@ -9,7 +9,7 @@ import { getStudent } from '../api/students';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useAuth } from '../context/AuthContext';
 import { useSchoolId } from '../context/SchoolContext';
-import { TutorSubjectsScreen } from '../screens/principal/TutorSubjectsScreen';
+import { TutorHomeScreen } from '../screens/principal/TutorHomeScreen';
 import { colors } from '../theme/colors';
 import type { PrincipalStackParamList } from '../types/principal';
 
@@ -17,7 +17,7 @@ type StackNav = NativeStackNavigationProp<PrincipalStackParamList>;
 
 /**
  * The public ("Learner") student home. Open-School students get only the AI Tutor, so there is no
- * tile grid and no bottom tabs - they land straight in the tutor, under a shared header carrying the
+ * tile grid and no bottom tabs - they land on the companion home (their named tutor), under a shared header carrying the
  * greeting and profile. School students keep the regular dashboard (see PrincipalNavigator).
  */
 export function LearnerTabs() {
@@ -61,10 +61,10 @@ export function LearnerTabs() {
         }
       />
       <View style={styles.body}>
-        <TutorSubjectsScreen
+        <TutorHomeScreen
           embedded
           navigation={navigation as never}
-          route={{ key: 'learner-ai-tutor', name: 'TutorSubjects', params: undefined } as never}
+          route={{ key: 'learner-ai-tutor', name: 'TutorHome', params: undefined } as never}
         />
       </View>
     </View>

@@ -1,6 +1,6 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type RecordingOptions } from 'expo-audio';
+import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, type RecordingOptions } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,9 +21,9 @@ import {
 
 import { ApiError } from '../../api/client';
 import { getErrorMessage } from '../../api/errorMessage';
-import { answerTutorDiagnostic, closeTutorSession, getMyTutorAccess, getTutorSession, listTutorSessions, sendTutorTurn, transcribeTutorAudio } from '../../api/tutor';
+import { answerTutorDiagnostic, closeTutorSession, getMyTutorAccess, getMyTutorCompanion, getTutorSession, listTutorSessions, sendTutorTurn, transcribeTutorAudio } from '../../api/tutor';
 import { getStudent } from '../../api/students';
-import type { TutorCitation, TutorDiagnosticItem, TutorDiagnosticItemResult, TutorSessionView, TutorStage, TutorTurnView } from '../../api/types';
+import type { TutorCitation, TutorCompanionProfile, TutorDiagnosticItem, TutorDiagnosticItemResult, TutorSessionView, TutorStage, TutorTurnView } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
 import { TutorCompanion, type CompanionState } from '../../components/TutorCompanion';
@@ -60,12 +60,23 @@ const SPEECH_RECORDING: RecordingOptions = {
   sampleRate: 16000,
   numberOfChannels: 1,
   bitRate: 32000,
+  // Levels for hands-free turns: listening stops on its own after a pause (specs/ai-tutor-companion).
+  isMeteringEnabled: true,
   android: { extension: '.m4a', outputFormat: 'mpeg4', audioEncoder: 'aac' },
   ios: { extension: '.m4a', outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM },
   web: { mimeType: 'audio/webm', bitsPerSecond: 32000 },
 };
 
 const SPEECH_OPTIONS: Speech.SpeechOptions = { language: 'en-IN', rate: 0.95 };
+
+/**
+ * Hands-free turns: a clip ends after this long below the speech level once speech was heard, or
+ * after HANDS_FREE_NOTHING_MS without any. Levels are dBFS from the recorder's metering; -35 dB
+ * separates a voice near the phone from room noise on the phones tried, and the stop button stays.
+ */
+const SPEECH_LEVEL_DB = -35;
+const HANDS_FREE_PAUSE_MS = 1500;
+const HANDS_FREE_NOTHING_MS = 7000;
 
 /**
  * A live tutoring session: the turns so far, the stage strip, the tutor's citations, and a
@@ -135,6 +146,27 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     };
   }, [schoolId]);
   const [micNotice, setMicNotice] = useState<string | null>(null);
+  // The student's companion (specs/ai-tutor-companion): the name signs the captions, the look colours the character.
+  const [companion, setCompanion] = useState<TutorCompanionProfile | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getMyTutorCompanion(schoolId)
+      .then((home) => {
+        if (!cancelled) setCompanion(home.companion);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [schoolId]);
+  // Hands-free: once the tutor finishes speaking, listening starts on its own and stops after a pause.
+  // On for voice sessions; the student can switch it off, and the web build has no metering.
+  const [handsFree, setHandsFree] = useState(Platform.OS !== 'web');
+  const recorderState = useAudioRecorderState(recorder, 200);
+  const heardSpeechAt = useRef<number | null>(null);
+  const listenStartedAt = useRef<number>(0);
+  // Set while a reply is being read aloud, so hands-free knows a turn just ended when it stops.
+  const wasSpeaking = useRef(false);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -369,6 +401,8 @@ export function TutorSessionScreen({ route, navigation }: Props) {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
+      heardSpeechAt.current = null;
+      listenStartedAt.current = Date.now();
       setRecording(true);
       setSeconds(0);
       tick.current = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -379,6 +413,36 @@ export function TutorSessionScreen({ route, navigation }: Props) {
       setMicNotice(getErrorMessage(e));
     }
   };
+
+  // Hands-free stop: speech heard, then a pause; or nothing heard at all for a while.
+  useEffect(() => {
+    if (!recording || !handsFree) return;
+    const level = recorderState.metering;
+    const now = Date.now();
+    if (typeof level === 'number' && level > SPEECH_LEVEL_DB) {
+      heardSpeechAt.current = now;
+      return;
+    }
+    if (heardSpeechAt.current !== null) {
+      if (now - heardSpeechAt.current >= HANDS_FREE_PAUSE_MS) void stopRecording();
+    } else if (now - listenStartedAt.current >= HANDS_FREE_NOTHING_MS) {
+      void stopRecording();
+    }
+  }, [recorderState, recording, handsFree, stopRecording]);
+
+  // Hands-free start: the moment the tutor's voice stops, listen for the student's answer.
+  useEffect(() => {
+    if (speaking) {
+      wasSpeaking.current = true;
+      return;
+    }
+    if (!wasSpeaking.current) return;
+    wasSpeaking.current = false;
+    if (handsFree && viewMode === 'companion' && !micHidden && !ended && !recording && !transcribing && !sending && session?.mode === 'VOICE' && !diagnostic) {
+      void startRecording();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speaking]);
 
   const confirmEnd = () => {
     Alert.alert(t('tutor.session.endTitle'), t('tutor.session.endMessage'), [
@@ -465,7 +529,8 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     );
   };
 
-  const title = session ? `${session.chapterNumber}. ${session.chapterTitle}` : t('tutor.title');
+  const title = companion ? companion.name : session ? `${session.chapterNumber}. ${session.chapterTitle}` : t('tutor.title');
+  const subtitle = companion && session ? `${session.chapterNumber}. ${session.chapterTitle}` : session?.bookTitle;
 
   const answered = diagnostic ? diagnostic.filter((item) => !!diagnosticAnswers[item.id]).length : 0;
   const canSubmitDiagnostic = !!diagnostic && diagnosticComplete(diagnostic.map((item) => item.id), diagnosticAnswers) && !submittingDiagnostic;
@@ -574,7 +639,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     <ScrollView style={styles.flex} contentContainerStyle={styles.companionContent} keyboardShouldPersistTaps="handled" testID="tutor-companion">
       {diagnosticSummary}
       <View style={styles.companionStage}>
-        <TutorCompanion state={companionState} size={172} />
+        <TutorCompanion state={companionState} size={172} look={companion?.look ?? 'VIOLET'} />
       </View>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
       {sending ? <Text style={styles.companionHint}>{t('tutor.session.thinking')}</Text> : null}
@@ -620,8 +685,20 @@ export function TutorSessionScreen({ route, navigation }: Props) {
               >
                 {transcribing ? <ActivityIndicator color={colors.white} /> : <FontAwesome5 name="microphone" size={28} color={colors.white} />}
               </Pressable>
-              <Text style={styles.companionTapHint}>{t('tutor.companion.tapToSpeak')}</Text>
+              <Text style={styles.companionTapHint}>{handsFree ? t('tutor.home.handsFreeOn', { name: companion?.name ?? t('tutor.home.unnamed') }) : t('tutor.companion.tapToSpeak')}</Text>
             </>
+          )}
+          {!recording && !micHidden && Platform.OS !== 'web' && (
+            <Pressable
+              onPress={() => setHandsFree((on) => !on)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: handsFree }}
+              style={[styles.handsFree, handsFree && styles.handsFreeOn]}
+              testID="tutor-hands-free"
+            >
+              <FontAwesome5 name={handsFree ? 'assistive-listening-systems' : 'hand-pointer'} size={12} color={handsFree ? colors.white : colors.primary} />
+              <Text style={[styles.handsFreeText, handsFree && styles.handsFreeTextOn]}>{t('tutor.home.handsFree')}</Text>
+            </Pressable>
           )}
           {!recording && (
             <Pressable onPress={toggleView} accessibilityRole="button" style={styles.switchLink}>
@@ -638,7 +715,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     <View style={styles.root}>
       <ScreenHeader
         title={title}
-        subtitle={session?.bookTitle}
+        subtitle={subtitle}
         onBack={() => navigation.goBack()}
         rightAction={
           <View style={styles.headerActions}>
@@ -950,6 +1027,19 @@ const styles = StyleSheet.create({
   bigMicRecording: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.error, alignItems: 'center', justifyContent: 'center' },
   justTellMeCenter: { alignSelf: 'center' },
   switchLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm },
+  handsFree: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+  },
+  handsFreeOn: { backgroundColor: colors.primary },
+  handsFreeText: { fontFamily: fonts.bodySemibold, fontSize: 13, color: colors.primary },
+  handsFreeTextOn: { color: colors.white },
   switchLinkText: { fontFamily: fonts.bodySemibold, fontSize: 14, color: colors.primary },
   recordingRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   recordingDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.error },

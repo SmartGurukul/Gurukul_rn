@@ -281,7 +281,13 @@ export type PrincipalStackParamList = {
   /** Opens a web document (an NCERT chapter PDF) in-app; iOS renders PDFs, Android opens them outside. */
   WebDocument: { url: string; title: string };
   // AI Tutor (student)
-  /** The tutor's subjects as a journey; the entry point from the home tile. */
+  /** The companion home: the student's named tutor, check-in, streak; the entry point from the home tile. */
+  TutorHome: undefined;
+  /** Hatch or rename the companion: look, name, personality. */
+  TutorCompanionSetup: { first?: boolean } | undefined;
+  /** What the companion remembers about the student, with a way to clear it. */
+  TutorMemory: undefined;
+  /** The tutor's subjects as a journey (reached from the companion home). */
   TutorSubjects: undefined;
   /** A subject's chapters as a journey. */
   TutorChapterJourney: { subjectKey: string; subjectName: string };
