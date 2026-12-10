@@ -170,6 +170,8 @@ export interface StudentBulkImportRowResult {
   index: number;
   name: string;
   success: boolean;
+  /** Left alone: already enrolled (studentId is the existing student) or a repeat of an earlier row. */
+  skipped: boolean;
   studentId: string | null;
   error: string | null;
 }
@@ -178,6 +180,8 @@ export interface StudentBulkImportResponse {
   total: number;
   succeeded: number;
   failed: number;
+  /** Rows already enrolled or repeated in the batch - nobody is added twice. */
+  skipped: number;
   results: StudentBulkImportRowResult[];
 }
 
