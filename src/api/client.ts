@@ -190,11 +190,24 @@ export async function ensureFreshAccessToken(): Promise<void> {
  * registration so it stops getting the logged-out user's notifications. Fire and forget - logout
  * never waits on the network.
  */
-export function revokeSession({ refreshToken, expoPushToken }: { refreshToken?: string | null; expoPushToken?: string | null }) {
+export function revokeSession({
+  refreshToken,
+  expoPushToken,
+  accessToken,
+}: {
+  refreshToken?: string | null;
+  expoPushToken?: string | null;
+  /** Sent as the bearer so the server retires it too, instead of leaving it good until it expires. */
+  accessToken?: string | null;
+}) {
   if (!refreshToken && !expoPushToken) return;
   fetch(`${BASE_URL}${LOGOUT_PATH}`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
     body: JSON.stringify({ refreshToken: refreshToken ?? undefined, expoPushToken: expoPushToken ?? undefined }),
   }).catch(() => {});
 }
