@@ -179,9 +179,12 @@ export function StudentImportScreen({ navigation }: Props) {
 
         {result && (
           <View style={styles.resultCard}>
-            <Text style={styles.resultTitle}>{t('studentImport.result', { succeeded: result.response.succeeded, failed: result.response.failed })}</Text>
+            <Text style={styles.resultTitle}>
+              {t('studentImport.result', { succeeded: result.response.succeeded, skipped: result.response.skipped, failed: result.response.failed })}
+            </Text>
+            {result.response.skipped > 0 && <Text style={styles.previewHint}>{t('studentImport.skippedHint')}</Text>}
             {result.response.results
-              .filter((r) => !r.success)
+              .filter((r) => !r.success && !r.skipped)
               .slice(0, 50)
               .map((r) => (
                 <Text key={r.index} style={styles.previewProblem}>

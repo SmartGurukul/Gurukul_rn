@@ -156,7 +156,8 @@
     "importing": "Importing…",
     "imported_one": "{{count}} student imported",
     "imported_other": "{{count}} students imported",
-    "result": "Imported {{succeeded}} · failed {{failed}}",
+    "result": "Imported {{succeeded}} · already enrolled {{skipped}} · failed {{failed}}",
+    "skippedHint": "Rows already on the register (same parent mobile and name) are never added twice, so the same list can be imported again after fixing a few lines.",
     "done": "Done"
   },
   "teacherSetup": {
