@@ -1634,6 +1634,19 @@ export interface Message {
    * REST history always has null (it isn't stored), and older servers leave the key out.
    */
   aiNotice?: AiNotice | null;
+  /** On a live broadcast only: the id the sender passed with the send, so its app can match its pending bubble. */
+  clientMessageId?: string | null;
+  /** App-only: a send of ours the server has not confirmed yet, or one it refused or that was lost. */
+  localStatus?: 'pending' | 'failed';
+  /** App-only: the server's reason when it refused the send; null when the send just timed out. */
+  localError?: string | null;
+}
+
+/** Sent to the sender alone (/user/queue/errors) when a message sent over STOMP was refused. */
+export interface ChatSendError {
+  conversationId: string;
+  clientMessageId: string | null;
+  message: string;
 }
 
 /**

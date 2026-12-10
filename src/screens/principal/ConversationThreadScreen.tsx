@@ -29,7 +29,13 @@ import {
   getConversationMessages,
   presignChatAttachment,
 } from '../../api/chat';
-import { onReconnect, sendMessage, subscribeToConversation, subscribeToConversationUpdates } from '../../api/chatSocket';
+import {
+  onReconnect,
+  sendMessage,
+  subscribeToConversation,
+  subscribeToConversationUpdates,
+  subscribeToSendErrors,
+} from '../../api/chatSocket';
 import { ApiError } from '../../api/client';
 import type { BotAction, Message } from '../../api/types';
 import { markConversationRead } from '../../api/unreadStore';
@@ -49,6 +55,14 @@ import { getErrorMessage, isRetryable } from '../../api/errorMessage';
 import { pickedFileSize, putToPresignedUrl } from '../../api/presignedUpload';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { messageSaysOff, pausedUntilFromMessage } from '../../utils/aiGuard';
+import {
+  SEND_TIMEOUT_MS,
+  markSendFailed,
+  newClientMessageId,
+  pendingMessage,
+  settlePending,
+  showSending,
+} from '../../utils/chatPending';
 import { confirmAlertBody, isBotAction, notPendingMessage } from '../../utils/botActions';
 import {
   BOT_TYPING_TIMEOUT_MS,
@@ -96,7 +110,8 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [sending, setSending] = useState(false);
+  // One timer per send still waiting for the server's copy; when it fires the bubble says "not sent".
+  const pendingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const listRef = useRef<FlatList<Message>>(null);
   // The list as last committed, so a frame arriving before React re-renders still merges into the
   // newest list (and "is this message new?" is answered against it).
@@ -167,6 +182,18 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
     [commit, noteActions]
   );
 
+  const settleSend = (clientMessageId: string) => {
+    const timer = pendingTimers.current.get(clientMessageId);
+    if (timer) clearTimeout(timer);
+    pendingTimers.current.delete(clientMessageId);
+  };
+
+  const failSend = (clientMessageId: string, reason: string | null) => {
+    settleSend(clientMessageId);
+    commit(markSendFailed(messagesRef.current, clientMessageId, reason));
+    if (isBot) setTyping(NOT_TYPING);
+  };
+
   /**
    * Fetches the newest history page again and merges it in: whatever arrived while the socket was
    * down (a bot reply, a card's new state, a follow-up) then still shows. One request at a time,
@@ -214,6 +241,11 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
       conversationId,
       (message) => {
         if (cancelled) return;
+        // Our own send came back stored: its pending bubble goes, the server's copy takes its place.
+        if (message.clientMessageId) {
+          settleSend(message.clientMessageId);
+          commit(settlePending(messagesRef.current, [message]));
+        }
         ingest([message]);
         // The bot's refusal that starts a pause (and its reply to a paused user) says until when.
         // Only live frames carry it; REST history never does.
@@ -229,11 +261,33 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
       }
     );
 
+    // A refused send (not a participant any more, an empty message, a bad attachment key...) is
+    // reported to this login alone; its pending bubble becomes "not sent" with the reason.
+    const unsubscribeErrors = subscribeToSendErrors(schoolId, (sendError) => {
+      if (cancelled || sendError.conversationId !== conversationId) return;
+      if (sendError.clientMessageId) {
+        failSend(sendError.clientMessageId, sendError.message);
+      } else {
+        setError(sendError.message);
+      }
+    });
+
     return () => {
       cancelled = true;
       unsubscribe();
+      unsubscribeErrors();
     };
-  }, [schoolId, conversationId, ingest, isBot, enterPaused, refreshAiStatus]);
+    // settleSend and failSend only touch refs and stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schoolId, conversationId, ingest, isBot, enterPaused, refreshAiStatus, commit]);
+
+  useEffect(() => {
+    const timers = pendingTimers.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   // Card updates (saved, cancelled, expired, replaced) come on their own destination, which only a
   // server with bot actions has - an older one would refuse it and end the socket - so it's
@@ -308,20 +362,38 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
     if (last) markConversationRead(conversationId, last.sentAt);
   }, [messages, conversationId]);
 
-  const handleSend = async () => {
-    const content = draft.trim();
-    if (!content || sending || aiPaused) return;
-    setDraft('');
-    setSending(true);
+  /**
+   * Shows the message as a pending bubble at once and publishes it. The server's copy (same
+   * clientMessageId) replaces the bubble; a refusal or SEND_TIMEOUT_MS of silence marks it "not
+   * sent", with the text kept so a tap can retry. Nothing is ever dropped silently.
+   */
+  const sendText = async (pending: Message) => {
+    const clientMessageId = pending.clientMessageId!;
+    commit(showSending(messagesRef.current, pending));
+    settleSend(clientMessageId);
+    pendingTimers.current.set(
+      clientMessageId,
+      setTimeout(() => failSend(clientMessageId, null), SEND_TIMEOUT_MS)
+    );
     if (isBot) setTyping(startTyping(Date.now()));
     try {
-      await sendMessage(schoolId, conversationId, content);
+      await sendMessage(schoolId, conversationId, pending.content ?? '', undefined, clientMessageId);
     } catch (e) {
-      if (isBot) setTyping(NOT_TYPING);
-      setError(getErrorMessage(e));
-    } finally {
-      setSending(false);
+      failSend(clientMessageId, getErrorMessage(e));
     }
+  };
+
+  const handleSend = () => {
+    const content = draft.trim();
+    if (!content || aiPaused) return;
+    setDraft('');
+    setError(null);
+    void sendText(pendingMessage({ ownerType: session.ownerType, ownerId: session.ownerId }, content, newClientMessageId()));
+  };
+
+  const handleRetry = (failed: Message) => {
+    if (failed.localStatus !== 'failed' || aiPaused) return;
+    void sendText(failed);
   };
 
   const uploadAndSend = async (uri: string, fileName: string, contentType: string, reportedSizeBytes: number) => {
@@ -484,12 +556,16 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
     const action = fromBot ? (item.action ?? null) : null;
     return (
       <View style={[styles.bubbleRow, isMine && styles.bubbleRowMine]}>
-        <View
+        <Pressable
           style={[
             styles.bubble,
             isMine ? styles.bubbleMine : fromBot ? styles.bubbleBot : styles.bubbleTheirs,
             action && styles.bubbleWithCard,
+            item.localStatus && styles.bubblePending,
           ]}
+          disabled={item.localStatus !== 'failed'}
+          onPress={() => handleRetry(item)}
+          accessibilityHint={item.localStatus === 'failed' ? t('chat.notSentTapToRetry') : undefined}
         >
           {/* The card stays outside the long-press area: a Pressable is one accessibility element,
               so VoiceOver couldn't reach Confirm and Cancel inside it. */}
@@ -527,7 +603,14 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
               onCancel={handleCancelAction}
             />
           ) : null}
-        </View>
+          {item.localStatus === 'pending' ? (
+            <Text style={styles.bubbleStatus}>{t('chat.sending')}</Text>
+          ) : item.localStatus === 'failed' ? (
+            <Text style={[styles.bubbleStatus, styles.bubbleStatusFailed]}>
+              {item.localError ? `${item.localError} ${t('chat.notSentTapToRetry')}` : t('chat.notSentTapToRetry')}
+            </Text>
+          ) : null}
+        </Pressable>
       </View>
     );
   };
@@ -590,9 +673,9 @@ export function ConversationThreadScreen({ route, navigation }: Props) {
         <Pressable
           style={[styles.sendButton, aiPaused && styles.composerLocked]}
           onPress={handleSend}
-          disabled={uploading || sending || aiPaused}
+          disabled={uploading || aiPaused}
         >
-          {sending ? <ActivityIndicator color={colors.white} size="small" /> : <Text style={styles.sendButtonText}>{t('chat.send')}</Text>}
+          <Text style={styles.sendButtonText}>{t('chat.send')}</Text>
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -616,6 +699,9 @@ const styles = StyleSheet.create({
   bubbleBot: { backgroundColor: colors.primaryLight },
   bubbleWithCard: { maxWidth: '92%' },
   bubbleMine: { backgroundColor: colors.primary },
+  bubblePending: { opacity: 0.75 },
+  bubbleStatus: { fontSize: 11, color: colors.white, opacity: 0.85, marginTop: spacing.xs, textAlign: 'right' },
+  bubbleStatusFailed: { color: colors.white, opacity: 1, fontWeight: '600' },
   bubbleText: { fontSize: 15, color: colors.textPrimary },
   bubbleTextMine: { color: colors.white },
   bubbleTextWithAttachment: { marginTop: spacing.xs },
