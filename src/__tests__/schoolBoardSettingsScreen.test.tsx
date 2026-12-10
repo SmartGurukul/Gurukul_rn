@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { Text } from 'react-native';
 
+import { ApiError } from '../api/client';
 import type { School } from '../api/types';
 import { SchoolContext } from '../context/SchoolContext';
 import en from '../i18n/locales/en.json';
@@ -144,8 +145,30 @@ describe('SchoolBoardSettingsScreen', () => {
       bankAccountHolderName: undefined,
       upiVpaOverride: 'sunrise@oksbi',
       board: 'ICSE',
+      expectedUpdatedAt: '2026-01-01T00:00:00Z',
     });
     expect(mockShowToast).toHaveBeenCalledWith('Board set to ICSE', 'success');
+    expect(tree.root.findByProps({ testID: 'school-board-save' }).props.disabled).toBe(true);
+  });
+
+  it('a save refused because someone else changed the profile reloads it instead of overwriting', async () => {
+    schoolsApi.updateSchool.mockRejectedValue(new ApiError('changed', 409, 'SCHOOL_PROFILE_CONFLICT'));
+    const tree = await renderScreen();
+    schoolsApi.getSchool.mockResolvedValue({ ...school, board: 'CBSE', updatedAt: '2026-02-01T00:00:00Z' });
+
+    await act(async () => {
+      press(tree.root.findByProps({ testID: 'school-board-option-ICSE' }));
+    });
+    await act(async () => {
+      press(tree.root.findByProps({ testID: 'school-board-save' }));
+    });
+
+    // Let the reload settle before asserting on it.
+    await act(async () => {});
+
+    expect(mockShowToast).toHaveBeenCalledWith(en.schoolBoard.conflict, 'error');
+    expect(schoolsApi.getSchool).toHaveBeenCalledTimes(2);
+    expect(tree.root.findByProps({ testID: 'school-board-option-CBSE' }).props.accessibilityState).toEqual({ checked: true, disabled: false });
     expect(tree.root.findByProps({ testID: 'school-board-save' }).props.disabled).toBe(true);
   });
 

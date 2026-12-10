@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ApiError } from '../../api/client';
 import { getErrorMessage } from '../../api/errorMessage';
 import { getSchool, updateSchool } from '../../api/schools';
 import type { Board, School } from '../../api/types';
@@ -71,11 +72,18 @@ export function SchoolBoardSettingsScreen({ navigation }: Props) {
         bankAccountHolderName: school.bankAccountHolderName ?? undefined,
         upiVpaOverride: school.upiVpaOverride ?? undefined,
         board,
+        expectedUpdatedAt: school.updatedAt,
       });
       setSchool(updated);
       setBoard(updated.board ?? board);
       showToast(t('schoolBoard.saved', { board: t(`schoolBoard.options.${board}.title`) }), 'success');
     } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.errorCode === 'SCHOOL_PROFILE_CONFLICT') {
+        // Someone saved the profile after this screen loaded: reload it rather than overwrite their change.
+        showToast(t('schoolBoard.conflict'), 'error');
+        load();
+        return;
+      }
       showToast(getErrorMessage(e), 'error');
     } finally {
       setSaving(false);

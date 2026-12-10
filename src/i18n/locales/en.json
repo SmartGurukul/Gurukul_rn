@@ -1017,6 +1017,7 @@
       "title": "Payment Settings",
       "hint": "Your school's bank account and UPI ID for fees. Families can't pay fees in the app yet; these details are kept for your records until they can.",
       "saved": "Payment settings saved.",
+      "conflict": "Someone changed the school profile after you opened this screen. It has been reloaded; check the details and save again.",
       "errors": {
         "bankAccountNumber": "Enter a valid bank account number (9-18 digits).",
         "bankIfsc": "Enter a valid IFSC code, e.g. SBIN0001234.",
@@ -2667,6 +2668,7 @@
     "title": "Board",
     "intro": "The board your school follows. The AI Tutor and the Resource Hub show every student this board's books.",
     "saved": "Board set to {{board}}",
+    "conflict": "Someone changed the school profile after you opened this screen. It has been reloaded; choose the board and save again.",
     "options": {
       "CBSE": {
         "title": "CBSE",

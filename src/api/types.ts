@@ -57,6 +57,12 @@ export interface SchoolUpdateRequest {
   upiVpaOverride?: string;
   /** Leave out to keep the school's current board. */
   board?: Board;
+  /**
+   * The school's `updatedAt` as this screen loaded it. The server refuses the save with 409
+   * `SCHOOL_PROFILE_CONFLICT` if anyone saved since, so a stale form never reverts the bank
+   * account or UPI ID families pay into.
+   */
+  expectedUpdatedAt?: string;
 }
 
 export interface SchoolLocationUpdateRequest {
