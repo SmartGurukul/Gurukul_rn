@@ -134,7 +134,20 @@ describe('validatePeriodRows', () => {
   });
   it('numbers periods by position and trims labels', () => {
     expect(periodRowsToRequest([{ startTime: '8:00', endTime: '08:40', breakPeriod: true, label: ' Lunch ' }])).toEqual([
-      { periodNumber: 1, startTime: '08:00', endTime: '08:40', breakPeriod: true, label: 'Lunch' },
+      { periodNumber: 1, startTime: '08:00', endTime: '08:40', breakPeriod: true, label: 'Lunch', previousPeriodNumber: null },
+    ]);
+  });
+  it('tells the server which saved period each row was, so lessons move with a removed row', () => {
+    // Saved 1, 2 (lunch), 3; lunch removed and a new last row added.
+    const rows = [
+      { startTime: '08:00', endTime: '08:40', breakPeriod: false, label: '', savedPeriodNumber: 1 },
+      { startTime: '09:10', endTime: '09:50', breakPeriod: false, label: '', savedPeriodNumber: 3 },
+      { startTime: '09:50', endTime: '10:30', breakPeriod: false, label: '' },
+    ];
+    expect(periodRowsToRequest(rows).map((p) => [p.periodNumber, p.previousPeriodNumber])).toEqual([
+      [1, 1],
+      [2, 3],
+      [3, null],
     ]);
   });
 });

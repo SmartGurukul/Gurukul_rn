@@ -1,4 +1,4 @@
-import type { DayOfWeek, Period, Timetable, TimetableClash, TimetableSlot, TimetableSlotRequest } from '../api/timetable';
+import type { DayOfWeek, Period, PeriodRequest, Timetable, TimetableClash, TimetableSlot, TimetableSlotRequest } from '../api/timetable';
 
 const JS_DAY_TO_DAY_OF_WEEK: DayOfWeek[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
@@ -87,6 +87,13 @@ export interface PeriodRow {
   endTime: string;
   breakPeriod: boolean;
   label: string;
+  /**
+   * The number this row had in the saved schedule, absent for a row added on screen. Sent as
+   * previousPeriodNumber so the server moves the saved lessons with their period when a row above
+   * is removed or inserted (period 6's maths stays at 11:10 as period 5) instead of leaving them on
+   * a number that now means another time.
+   */
+  savedPeriodNumber?: number;
 }
 
 export type PeriodRowError =
@@ -121,13 +128,14 @@ export function validatePeriodRows(rows: PeriodRow[]): PeriodRowError | null {
   return null;
 }
 
-export function periodRowsToRequest(rows: PeriodRow[]): Period[] {
+export function periodRowsToRequest(rows: PeriodRow[]): PeriodRequest[] {
   return rows.map((r, i) => ({
     periodNumber: i + 1,
     startTime: normalizeTime(r.startTime) ?? r.startTime,
     endTime: normalizeTime(r.endTime) ?? r.endTime,
     breakPeriod: r.breakPeriod,
     label: r.label.trim() ? r.label.trim() : null,
+    previousPeriodNumber: r.savedPeriodNumber ?? null,
   }));
 }
 
