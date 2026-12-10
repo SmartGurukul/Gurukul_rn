@@ -145,3 +145,13 @@ export function stuckOnPoint(turns: TutorTurnView[]): boolean {
 
 /** The literal message "Just tell me" sends; the server lets the ladder jump to the answer on it. */
 export const JUST_TELL_ME_MESSAGE = 'Please just tell me the answer.';
+
+/**
+ * The text-to-speech voice for a companion line: Hindi when most of its letters are Devanagari,
+ * otherwise Indian English (which also reads romanised Hindi reasonably).
+ */
+export function speechLanguageFor(text: string): 'hi-IN' | 'en-IN' {
+  const devanagari = (text.match(/[ऀ-ॿ]/g) ?? []).length;
+  const latin = (text.match(/[A-Za-z]/g) ?? []).length;
+  return devanagari > 0 && devanagari >= latin ? 'hi-IN' : 'en-IN';
+}

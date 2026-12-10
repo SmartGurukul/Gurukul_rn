@@ -68,6 +68,7 @@ import { AcademicHelperScreen } from '../screens/principal/AcademicHelperScreen'
 // AI Tutor (student)
 import { TutorChapterJourneyScreen } from '../screens/principal/TutorChapterJourneyScreen';
 import { TutorChaptersScreen } from '../screens/principal/TutorChaptersScreen';
+import { TutorChatScreen } from '../screens/principal/TutorChatScreen';
 import { TutorCompanionSetupScreen } from '../screens/principal/TutorCompanionSetupScreen';
 import { TutorHomeScreen } from '../screens/principal/TutorHomeScreen';
 import { TutorMemoryScreen } from '../screens/principal/TutorMemoryScreen';
@@ -298,6 +299,7 @@ export function PrincipalNavigator() {
         <Stack.Screen name="BusTripDetail" component={BusTripDetailScreen} />
         {/* AI Tutor (student) */}
         <Stack.Screen name="TutorHome" component={TutorHomeScreen} />
+        <Stack.Screen name="TutorChat" component={TutorChatScreen} />
         <Stack.Screen name="TutorCompanionSetup" component={TutorCompanionSetupScreen} />
         <Stack.Screen name="TutorMemory" component={TutorMemoryScreen} />
         <Stack.Screen name="TutorSubjects" component={TutorSubjectsScreen} />

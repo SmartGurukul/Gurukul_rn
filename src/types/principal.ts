@@ -283,6 +283,8 @@ export type PrincipalStackParamList = {
   // AI Tutor (student)
   /** The companion home: the student's named tutor, check-in, streak; the entry point from the home tile. */
   TutorHome: undefined;
+  /** The open conversation with the companion: talk, by text or voice, with no chapter picked first. */
+  TutorChat: undefined;
   /** Hatch or rename the companion: look, name, personality. */
   TutorCompanionSetup: { first?: boolean } | undefined;
   /** What the companion remembers about the student, with a way to clear it. */
