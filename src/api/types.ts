@@ -3151,6 +3151,35 @@ export interface TutorCompanionHome {
   checkIn: string;
 }
 
+/** One line of the open conversation with the companion (workspace specs/ai-tutor-companion-chat). */
+export interface TutorChatCitation {
+  bookTitle: string;
+  chapterTitle: string;
+}
+
+export interface TutorChatMessage {
+  id: string;
+  role: 'STUDENT' | 'COMPANION';
+  content: string;
+  createdAt: string;
+  citations: TutorChatCitation[];
+}
+
+/** A page of the chat thread, oldest first. The server adds the day's greeting as the newest COMPANION line. */
+export interface TutorChatThread {
+  companion: TutorCompanionProfile | null;
+  messages: TutorChatMessage[];
+  /** True when older messages exist before the first one here. */
+  hasMore: boolean;
+  suggestedChapter: TutorSuggestedChapter | null;
+}
+
+export interface TutorChatReply {
+  studentMessage: TutorChatMessage;
+  reply: TutorChatMessage;
+  suggestedChapter: TutorSuggestedChapter | null;
+}
+
 export interface TutorCompanionSaveRequest {
   name: string;
   look: TutorCompanionLook;

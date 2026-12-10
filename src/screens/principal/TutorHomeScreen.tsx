@@ -21,8 +21,9 @@ type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorHome'>;
 
 /**
  * The companion home (workspace specs/ai-tutor-companion): the student's named tutor lives here. It
- * greets them with the day's check-in, shows the streak and this week's sessions, and one big button
- * starts (or resumes) a voice session on the chapter it suggests. Subjects, the weekly quiz, past
+ * greets them with the day's check-in, shows the streak and this week's sessions. The big button
+ * opens the open conversation with the companion (specs/ai-tutor-companion-chat); a second one starts
+ * (or resumes) a voice session on the chapter it suggests. Subjects, the weekly quiz, past
  * sessions and "what it remembers" are a row of links below. Until the student hatches a companion,
  * the character sits unnamed with a "Meet your tutor" button.
  */
@@ -60,7 +61,7 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
   const allowed = access?.allowed ?? false;
   const next = home?.suggestedChapter ?? null;
 
-  const talk = async () => {
+  const study = async () => {
     if (!next || starting) return;
     if (next.activeSessionId) {
       navigation.navigate('TutorSession', { sessionId: next.activeSessionId });
@@ -77,6 +78,24 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
       setStarting(false);
     }
   };
+
+  const talkLabel = companion ? t('tutor.home.talk', { name }) : t('tutor.home.talkDefault');
+  const studyLabel = next?.activeSessionId
+    ? t('tutor.home.resume', { name })
+    : t('tutor.chat.study', { chapter: next?.chapterTitle ?? '', name });
+  // The main thing to do here: just talk to the companion (specs/ai-tutor-companion-chat).
+  const talkButton = (
+    <Pressable
+      style={styles.primaryButton}
+      onPress={() => navigation.navigate('TutorChat')}
+      accessibilityRole="button"
+      accessibilityLabel={talkLabel}
+      testID="tutor-home-talk"
+    >
+      <FontAwesome5 name="comment-dots" size={16} color={colors.white} />
+      <Text style={styles.primaryButtonText}>{talkLabel}</Text>
+    </Pressable>
+  );
 
   const links: { key: string; icon: string; label: string; onPress: () => void }[] = [
     { key: 'subjects', icon: 'book-open', label: t('tutor.home.subjects'), onPress: () => navigation.navigate('TutorSubjects') },
@@ -137,15 +156,19 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
             </View>
 
             {!companion ? (
-              <Pressable
-                style={styles.primaryButton}
-                onPress={() => navigation.navigate('TutorCompanionSetup', { first: true })}
-                accessibilityRole="button"
-                testID="tutor-home-hatch"
-              >
-                <FontAwesome5 name="egg" size={16} color={colors.white} />
-                <Text style={styles.primaryButtonText}>{t('tutor.home.hatch')}</Text>
-              </Pressable>
+              <>
+                {allowed ? talkButton : null}
+                <Pressable
+                  style={allowed ? styles.secondaryButton : styles.primaryButton}
+                  onPress={() => navigation.navigate('TutorCompanionSetup', { first: true })}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('tutor.home.hatch')}
+                  testID="tutor-home-hatch"
+                >
+                  <FontAwesome5 name="egg" size={16} color={allowed ? colors.primary : colors.white} />
+                  <Text style={allowed ? styles.secondaryButtonText : styles.primaryButtonText}>{t('tutor.home.hatch')}</Text>
+                </Pressable>
+              </>
             ) : !allowed ? (
               <View style={[styles.locked, { backgroundColor: tints.marigold.bg }]} accessibilityRole="summary">
                 <View style={styles.lockRow}>
@@ -156,22 +179,26 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
               </View>
             ) : (
               <>
-                <Pressable
-                  style={[styles.primaryButton, (!next || starting) && styles.disabled]}
-                  onPress={() => void talk()}
-                  disabled={!next || starting}
-                  accessibilityRole="button"
-                  testID="tutor-home-talk"
-                >
-                  {starting ? <ActivityIndicator color={colors.white} /> : <FontAwesome5 name="microphone" size={16} color={colors.white} />}
-                  <Text style={styles.primaryButtonText}>
-                    {next?.activeSessionId ? t('tutor.home.resume', { name }) : t('tutor.home.talk', { name })}
-                  </Text>
-                </Pressable>
+                {talkButton}
                 {next ? (
-                  <Text style={styles.nextHint} numberOfLines={2}>
-                    {next.subjectName} · {next.chapterTitle}
-                  </Text>
+                  <>
+                    <Pressable
+                      style={[styles.secondaryButton, starting && styles.disabled]}
+                      onPress={() => void study()}
+                      disabled={starting}
+                      accessibilityRole="button"
+                      accessibilityLabel={studyLabel}
+                      testID="tutor-home-study"
+                    >
+                      {starting ? <ActivityIndicator color={colors.primary} /> : <FontAwesome5 name="book-open" size={15} color={colors.primary} />}
+                      <Text style={styles.secondaryButtonText} numberOfLines={2}>
+                        {studyLabel}
+                      </Text>
+                    </Pressable>
+                    <Text style={styles.nextHint} numberOfLines={2}>
+                      {next.subjectName} · {next.chapterTitle}
+                    </Text>
+                  </>
                 ) : (
                   <Text style={styles.nextHint}>{t('tutor.home.pickChapter')}</Text>
                 )}
@@ -249,6 +276,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   primaryButtonText: { fontFamily: fonts.headingMedium, fontSize: 17, color: colors.white },
+  secondaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: tints.violet.bg,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+  },
+  secondaryButtonText: { flexShrink: 1, fontFamily: fonts.headingMedium, fontSize: 15, color: colors.primary },
   disabled: { opacity: 0.6 },
   nextHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm },
   locked: { borderRadius: radius.xxl, padding: spacing.lg, gap: spacing.xs },

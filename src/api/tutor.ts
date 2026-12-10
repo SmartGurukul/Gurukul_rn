@@ -2,6 +2,8 @@ import { api } from './client';
 import type {
   TutorAccess,
   TutorChapterMap,
+  TutorChatReply,
+  TutorChatThread,
   TutorChaptersResponse,
   TutorCompanionHome,
   TutorCompanionProfile,
@@ -112,4 +114,23 @@ export function saveMyTutorCompanion(schoolId: string, req: TutorCompanionSaveRe
 /** Forget the rolling profile the tutor keeps about the student. Mastery and sessions stay. */
 export function clearMyTutorMemory(schoolId: string) {
   return api.delete<void>('/api/v1/tutor/me/companion/memory', schoolId);
+}
+
+/** Chat thread size per page; the server takes 1..50. */
+export const TUTOR_CHAT_PAGE_SIZE = 30;
+
+/**
+ * The open conversation with the companion (workspace specs/ai-tutor-companion-chat), oldest first.
+ * `before` (an ISO time) pages back from the oldest message already shown.
+ */
+export function getTutorChat(schoolId: string, params: { before?: string; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.before) query.set('before', params.before);
+  query.set('limit', String(params.limit ?? TUTOR_CHAT_PAGE_SIZE));
+  return api.get<TutorChatThread>(`/api/v1/tutor/me/chat?${query.toString()}`, schoolId);
+}
+
+/** Say something to the companion. 403 without tutor access and 429 at the daily AI limit, as session turns. */
+export function sendTutorChat(schoolId: string, content: string) {
+  return api.post<TutorChatReply>('/api/v1/tutor/me/chat', { content }, schoolId);
 }

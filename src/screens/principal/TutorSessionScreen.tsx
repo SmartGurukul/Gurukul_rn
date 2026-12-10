@@ -1,6 +1,5 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, type RecordingOptions } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,9 +18,8 @@ import {
   View,
 } from 'react-native';
 
-import { ApiError } from '../../api/client';
 import { getErrorMessage } from '../../api/errorMessage';
-import { answerTutorDiagnostic, closeTutorSession, getMyTutorAccess, getMyTutorCompanion, getTutorSession, listTutorSessions, sendTutorTurn, transcribeTutorAudio } from '../../api/tutor';
+import { answerTutorDiagnostic, closeTutorSession, getMyTutorCompanion, getTutorSession, listTutorSessions, sendTutorTurn } from '../../api/tutor';
 import { getStudent } from '../../api/students';
 import type { TutorCitation, TutorCompanionProfile, TutorDiagnosticItem, TutorDiagnosticItemResult, TutorSessionView, TutorStage, TutorTurnView } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
@@ -30,6 +28,7 @@ import { TutorCompanion, type CompanionState } from '../../components/TutorCompa
 import { useSchoolId } from '../../context/SchoolContext';
 import { useComposerBottomPadding } from '../../hooks/useComposerBottomPadding';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import { useTutorVoiceInput } from '../../hooks/useTutorVoiceInput';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { PrincipalStackParamList } from '../../types/principal';
@@ -47,36 +46,7 @@ import {
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorSession'>;
 
-/** Longest clip the server accepts (contract: ≤ 60 s, ≤ 10 MB). */
-const MAX_RECORDING_SECONDS = 60;
-
-/**
- * Speech only, mono, 16 kHz, 32 kbps AAC: about 4 KB a second, so a full minute stays near 250 KB.
- * The server's front proxy caps uploads at 1 MB and the stereo 128 kbps preset went past it, which
- * the phone reported as a network failure.
- */
-const SPEECH_RECORDING: RecordingOptions = {
-  extension: '.m4a',
-  sampleRate: 16000,
-  numberOfChannels: 1,
-  bitRate: 32000,
-  // Levels for hands-free turns: listening stops on its own after a pause (specs/ai-tutor-companion).
-  isMeteringEnabled: true,
-  android: { extension: '.m4a', outputFormat: 'mpeg4', audioEncoder: 'aac' },
-  ios: { extension: '.m4a', outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM },
-  web: { mimeType: 'audio/webm', bitsPerSecond: 32000 },
-};
-
 const SPEECH_OPTIONS: Speech.SpeechOptions = { language: 'en-IN', rate: 0.95 };
-
-/**
- * Hands-free turns: a clip ends after this long below the speech level once speech was heard, or
- * after HANDS_FREE_NOTHING_MS without any. Levels are dBFS from the recorder's metering; -35 dB
- * separates a voice near the phone from room noise on the phones tried, and the stop button stays.
- */
-const SPEECH_LEVEL_DB = -35;
-const HANDS_FREE_PAUSE_MS = 1500;
-const HANDS_FREE_NOTHING_MS = 7000;
 
 /**
  * A live tutoring session: the turns so far, the stage strip, the tutor's citations, and a
@@ -126,26 +96,6 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   const [submittingDiagnostic, setSubmittingDiagnostic] = useState(false);
   const [diagnosticError, setDiagnosticError] = useState<string | null>(null);
 
-  // Voice input. The mic hides for the rest of the session once the server says it has no
-  // speech provider (TUTOR_STT_UNAVAILABLE); its message is shown once.
-  const recorder = useAudioRecorder(SPEECH_RECORDING);
-  const [recording, setRecording] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [transcribing, setTranscribing] = useState(false);
-  // Hidden until the server says it has a speech provider, so nothing is recorded that cannot be heard.
-  const [micHidden, setMicHidden] = useState(true);
-  useEffect(() => {
-    let cancelled = false;
-    getMyTutorAccess(schoolId)
-      .then((access) => {
-        if (!cancelled) setMicHidden(!access.voiceInputAvailable);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [schoolId]);
-  const [micNotice, setMicNotice] = useState<string | null>(null);
   // The student's companion (specs/ai-tutor-companion): the name signs the captions, the look colours the character.
   const [companion, setCompanion] = useState<TutorCompanionProfile | null>(null);
   useEffect(() => {
@@ -162,13 +112,8 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   // Hands-free: once the tutor finishes speaking, listening starts on its own and stops after a pause.
   // On for voice sessions; the student can switch it off, and the web build has no metering.
   const [handsFree, setHandsFree] = useState(Platform.OS !== 'web');
-  const recorderState = useAudioRecorderState(recorder, 200);
-  const heardSpeechAt = useRef<number | null>(null);
-  const listenStartedAt = useRef<number>(0);
   // Set while a reply is being read aloud, so hands-free knows a turn just ended when it stops.
   const wasSpeaking = useRef(false);
-  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Which tutor reply was last read aloud, so resuming a session does not re-read old turns.
   const lastSpoken = useRef<string | null>(null);
@@ -266,8 +211,6 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   useEffect(
     () => () => {
       Speech.stop().catch(() => {});
-      if (stopTimer.current) clearTimeout(stopTimer.current);
-      if (tick.current) clearInterval(tick.current);
     },
     [],
   );
@@ -345,90 +288,17 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     }
   };
 
-  const clearRecordingTimers = () => {
-    if (stopTimer.current) clearTimeout(stopTimer.current);
-    if (tick.current) clearInterval(tick.current);
-    stopTimer.current = null;
-    tick.current = null;
-  };
-
-  const stopRecording = useCallback(async () => {
-    clearRecordingTimers();
-    setRecording(false);
-    try {
-      await recorder.stop();
-    } catch {
-      return;
-    } finally {
-      setAudioModeAsync({ allowsRecording: false }).catch(() => {});
-    }
-    const uri = recorder.uri;
-    if (!uri) return;
-    setTranscribing(true);
-    setMicNotice(null);
-    try {
-      const { text } = await transcribeTutorAudio(schoolId, { uri, name: 'answer.m4a', type: 'audio/m4a' });
-      const spoken = text.trim();
-      if (!spoken) {
-        setMicNotice(t('tutor.session.nothingHeard'));
-      } else if (session?.mode === 'VOICE') {
-        await send(spoken);
-      } else {
-        setInput((current) => (current.trim() ? `${current.trim()} ${spoken}` : spoken));
-      }
-    } catch (e) {
-      if (e instanceof ApiError && e.errorCode === 'TUTOR_STT_UNAVAILABLE') {
-        setMicHidden(true);
-        setMicNotice(e.message || t('tutor.session.voiceUnavailable'));
-      } else {
-        setMicNotice(getErrorMessage(e));
-      }
-    } finally {
-      setTranscribing(false);
-    }
-  }, [recorder, schoolId, send, session?.mode, t]);
-
-  const startRecording = async () => {
-    if (recording || transcribing || sending) return;
-    setMicNotice(null);
-    try {
-      const permission = await requestRecordingPermissionsAsync();
-      if (!permission.granted) {
-        setMicNotice(t('tutor.session.micDenied'));
-        return;
-      }
-      Speech.stop().catch(() => {});
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
-      heardSpeechAt.current = null;
-      listenStartedAt.current = Date.now();
-      setRecording(true);
-      setSeconds(0);
-      tick.current = setInterval(() => setSeconds((s) => s + 1), 1000);
-      stopTimer.current = setTimeout(() => void stopRecording(), MAX_RECORDING_SECONDS * 1000);
-    } catch (e) {
-      setRecording(false);
-      clearRecordingTimers();
-      setMicNotice(getErrorMessage(e));
-    }
-  };
-
-  // Hands-free stop: speech heard, then a pause; or nothing heard at all for a while.
-  useEffect(() => {
-    if (!recording || !handsFree) return;
-    const level = recorderState.metering;
-    const now = Date.now();
-    if (typeof level === 'number' && level > SPEECH_LEVEL_DB) {
-      heardSpeechAt.current = now;
-      return;
-    }
-    if (heardSpeechAt.current !== null) {
-      if (now - heardSpeechAt.current >= HANDS_FREE_PAUSE_MS) void stopRecording();
-    } else if (now - listenStartedAt.current >= HANDS_FREE_NOTHING_MS) {
-      void stopRecording();
-    }
-  }, [recorderState, recording, handsFree, stopRecording]);
+  // Voice input (shared with the companion chat). A voice session sends what was said straight
+  // away; a text session puts it in the box to edit first.
+  const { recording, seconds, transcribing, micHidden, micNotice, startRecording, stopRecording } = useTutorVoiceInput({
+    schoolId,
+    autoStop: handsFree,
+    busy: sending,
+    onTranscript: async (spoken) => {
+      if (session?.mode === 'VOICE') await send(spoken);
+      else setInput((current) => (current.trim() ? `${current.trim()} ${spoken}` : spoken));
+    },
+  });
 
   // Hands-free start: the moment the tutor's voice stops, listen for the student's answer.
   useEffect(() => {

@@ -21,6 +21,11 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('../components/LanguageSwitch', () => ({ LanguageSwitch: () => null }));
 jest.mock('@expo/vector-icons', () => ({ FontAwesome5: () => null }));
+// The character's looping animations outlive the test and only add noise here.
+jest.mock('../components/TutorCompanion', () => ({
+  ...jest.requireActual('../components/TutorCompanion'),
+  TutorCompanion: () => null,
+}));
 
 interface ReactTestInstance {
   props: Record<string, unknown>;
@@ -91,13 +96,19 @@ describe('TutorHomeScreen', () => {
     expect(texts(tree)).toContain("I'm your tutor. Give me a name and let's begin!");
     expect(texts(tree)).toContain('Meet your tutor');
     expect(tree.root.findAllByProps({ testID: 'tutor-home-streak' })).toHaveLength(0);
+    // Talking works before hatching too; the server answers as "your tutor".
+    expect(texts(tree)).toContain('Talk to your tutor');
+    await act(async () => {
+      (tree.root.findByProps({ testID: 'tutor-home-talk' }).props.onPress as () => void)();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('TutorChat');
     await act(async () => {
       (tree.root.findByProps({ testID: 'tutor-home-hatch' }).props.onPress as () => void)();
     });
     expect(navigation.navigate).toHaveBeenCalledWith('TutorCompanionSetup', { first: true });
   });
 
-  it('shows the check-in, streak and talks to the companion on the suggested chapter', async () => {
+  it('shows the check-in and streak, talks to the companion, and studies the suggested chapter', async () => {
     tutorApi.getMyTutorCompanion.mockResolvedValue(hatched);
     tutorApi.startTutorSession.mockResolvedValue({ id: 'sess-1', turns: [] });
     const tree = await renderScreen();
@@ -107,9 +118,18 @@ describe('TutorHomeScreen', () => {
     expect(texts(tree)).toContain('2 sessions this week');
     expect(texts(tree)).toContain('Talk to Pixel');
     expect(texts(tree)).toContain('What Pixel remembers');
+    expect(texts(tree)).toContain('Study Chemical Reactions and Equations with Pixel');
 
+    // The primary action opens the open conversation.
     await act(async () => {
       (tree.root.findByProps({ testID: 'tutor-home-talk' }).props.onPress as () => void)();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('TutorChat');
+    expect(tutorApi.startTutorSession).not.toHaveBeenCalled();
+
+    // The secondary one starts the suggested chapter's session, as before.
+    await act(async () => {
+      (tree.root.findByProps({ testID: 'tutor-home-study' }).props.onPress as () => void)();
     });
     expect(tutorApi.startTutorSession).toHaveBeenCalledWith('school-1', 'jesc1-c01', 'VOICE');
     expect(navigation.navigate).toHaveBeenCalledWith('TutorSession', { sessionId: 'sess-1', session: { id: 'sess-1', turns: [] } });
@@ -129,7 +149,7 @@ describe('TutorHomeScreen', () => {
 
     expect(texts(tree)).toContain('Continue with Pixel');
     await act(async () => {
-      (tree.root.findByProps({ testID: 'tutor-home-talk' }).props.onPress as () => void)();
+      (tree.root.findByProps({ testID: 'tutor-home-study' }).props.onPress as () => void)();
     });
     expect(tutorApi.startTutorSession).not.toHaveBeenCalled();
     expect(navigation.navigate).toHaveBeenCalledWith('TutorSession', { sessionId: 'sess-open' });
@@ -141,6 +161,7 @@ describe('TutorHomeScreen', () => {
     const tree = await renderScreen();
 
     expect(tree.root.findAllByProps({ testID: 'tutor-home-talk' })).toHaveLength(0);
+    expect(tree.root.findAllByProps({ testID: 'tutor-home-study' })).toHaveLength(0);
     expect(texts(tree)).toContain('You have used all your sessions. Ask your school for more.');
   });
 });

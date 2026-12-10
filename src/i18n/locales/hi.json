@@ -3988,7 +3988,8 @@
       "memory": "{{name}} को क्या याद है",
       "handsFree": "हैंड्स-फ़्री",
       "handsFreeOn": "{{name}} के बोलने के बाद सुनना अपने आप शुरू होता है",
-      "handsFreeOff": "बोलने के लिए माइक टैप करें"
+      "handsFreeOff": "बोलने के लिए माइक टैप करें",
+      "talkDefault": "अपने ट्यूटर से बात करें"
     },
     "setup": {
       "titleFirst": "अपने ट्यूटर से मिलें",
@@ -4176,6 +4177,24 @@
       "help": "बैकएंड को http://<laptop-ip>:8080 या https://host के रूप में लिखें। प्रोडक्शन सर्वर पर लौटने के लिए इसे खाली छोड़कर सेव करें, या डिफ़ॉल्ट चुनें।",
       "saved": "सहेजा गया। अब अनुरोध इसी सर्वर पर जाएँगे।",
       "useDefault": "डिफ़ॉल्ट उपयोग करें"
+    },
+    "chat": {
+      "placeholder": "{{name}} से कुछ भी कहें…",
+      "send": "भेजें",
+      "speak": "{{name}} से बोलें",
+      "stopListening": "सुनना बंद करें और भेजें",
+      "stopSpeaking": "बोलना बंद करें",
+      "loadEarlier": "पुराने संदेश देखें",
+      "typing": "{{name}} लिख रहा है…",
+      "from": "स्रोत: {{book}} · {{chapter}}",
+      "study": "{{name}} के साथ {{chapter}} पढ़ें",
+      "handsFreeTurnOn": "हैंड्स-फ़्री चालू करें: {{name}} बोलेगा, फिर आपको सुनेगा",
+      "handsFreeTurnOff": "हैंड्स-फ़्री बंद करें",
+      "statusIdle": "आपके साथ है",
+      "statusListening": "सुन रहा है… {{seconds}} सेकंड",
+      "statusThinking": "सोच रहा है…",
+      "statusSpeaking": "बोल रहा है…",
+      "empty": "{{name}} को नमस्ते कहें!"
     }
   }
 }

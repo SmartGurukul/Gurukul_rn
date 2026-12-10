@@ -3988,7 +3988,8 @@
       "memory": "What {{name}} remembers",
       "handsFree": "Hands-free",
       "handsFreeOn": "Listening starts by itself after {{name}} speaks",
-      "handsFreeOff": "Tap the mic to speak"
+      "handsFreeOff": "Tap the mic to speak",
+      "talkDefault": "Talk to your tutor"
     },
     "setup": {
       "titleFirst": "Meet your tutor",
@@ -4176,6 +4177,24 @@
       "help": "Enter the backend as http://<laptop-ip>:8080 or https://host. Leave it empty and tap Save, or use the default, to go back to the production server.",
       "saved": "Saved. Requests now go to this server.",
       "useDefault": "Use default"
+    },
+    "chat": {
+      "placeholder": "Say anything to {{name}}…",
+      "send": "Send",
+      "speak": "Speak to {{name}}",
+      "stopListening": "Stop listening and send",
+      "stopSpeaking": "Stop speaking",
+      "loadEarlier": "Load earlier messages",
+      "typing": "{{name}} is typing…",
+      "from": "From: {{book}} · {{chapter}}",
+      "study": "Study {{chapter}} with {{name}}",
+      "handsFreeTurnOn": "Turn hands-free on: {{name}} speaks, then listens for you",
+      "handsFreeTurnOff": "Turn hands-free off",
+      "statusIdle": "Here with you",
+      "statusListening": "Listening… {{seconds}}s",
+      "statusThinking": "Thinking…",
+      "statusSpeaking": "Speaking…",
+      "empty": "Say hi to {{name}}!"
     }
   }
 }

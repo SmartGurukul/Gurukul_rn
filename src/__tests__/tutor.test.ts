@@ -10,6 +10,7 @@ import {
   quizComplete,
   sessionMinutes,
   sessionStatusVariant,
+  speechLanguageFor,
   stageLabelKey,
   stuckOnPoint,
   TUTOR_STAGES,
@@ -215,5 +216,15 @@ describe('Phase 2 helpers: diagnostic and hint ladder', () => {
     expect(stuckOnPoint([tutor('a', { hintLevel: 1, knowledgePointId: 'k1' }), tutor('b', { hintLevel: 0, knowledgePointId: 'k1' })])).toBe(false);
     // Older servers send no hint level at all.
     expect(stuckOnPoint([tutor('a', {}), tutor('b', {})])).toBe(false);
+  });
+});
+
+describe('speechLanguageFor', () => {
+  it('reads mostly-Devanagari lines in Hindi and everything else in Indian English', () => {
+    expect(speechLanguageFor('नमस्ते आशा! आज क्या पढ़ें?')).toBe('hi-IN');
+    expect(speechLanguageFor('Good morning Asha!')).toBe('en-IN');
+    expect(speechLanguageFor('Namaste Asha, aaj kya padhein?')).toBe('en-IN');
+    expect(speechLanguageFor('आज हम photosynthesis पढ़ेंगे और पौधों के बारे में जानेंगे')).toBe('hi-IN');
+    expect(speechLanguageFor('')).toBe('en-IN');
   });
 });
