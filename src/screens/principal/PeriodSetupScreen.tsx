@@ -52,6 +52,7 @@ export function PeriodSetupScreen({ navigation }: Props) {
             endTime: p.endTime,
             breakPeriod: p.breakPeriod,
             label: p.label ?? '',
+            savedPeriodNumber: p.periodNumber,
           }))
         );
       })
@@ -96,6 +97,8 @@ export function PeriodSetupScreen({ navigation }: Props) {
     setSuccess(false);
     try {
       await savePeriods(schoolId, { saturdayEnabled, periods: periodRowsToRequest(rows) });
+      // The rows are now the saved schedule, numbered by position.
+      setRows((prev) => prev.map((r, i) => ({ ...r, savedPeriodNumber: i + 1 })));
       setSuccess(true);
     } catch (e) {
       setError(getErrorMessage(e));

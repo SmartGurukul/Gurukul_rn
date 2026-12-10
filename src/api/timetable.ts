@@ -18,9 +18,14 @@ export interface PeriodSchedule {
   periods: Period[];
 }
 
+/** A period being saved: previousPeriodNumber is the number it had in the saved schedule (null for a new row). */
+export interface PeriodRequest extends Period {
+  previousPeriodNumber: number | null;
+}
+
 export interface PeriodScheduleRequest {
   saturdayEnabled: boolean;
-  periods: Period[];
+  periods: PeriodRequest[];
 }
 
 /**
