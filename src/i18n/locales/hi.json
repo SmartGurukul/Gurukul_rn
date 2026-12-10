@@ -2832,7 +2832,9 @@
     "permissionTitle": "अनुमति चाहिए",
     "photoPermission": "फ़ोटो जोड़ने के लिए फ़ोटो लाइब्रेरी की अनुमति दें।",
     "fileTooLarge": "यह फ़ाइल बहुत बड़ी है - अटैचमेंट 10 MB तक ही भेजा जा सकता है।",
-    "attachment": "अटैचमेंट"
+    "attachment": "अटैचमेंट",
+    "sending": "भेजा जा रहा है…",
+    "notSentTapToRetry": "नहीं भेजा गया। फिर से भेजने के लिए टैप करें।"
   },
   "newConversation": {
     "classTeacherOf": "कक्षा अध्यापक {{section}}",

@@ -2832,7 +2832,9 @@
     "permissionTitle": "Permission needed",
     "photoPermission": "Allow photo library access to attach an image.",
     "fileTooLarge": "That file is too large - attachments are limited to 10 MB.",
-    "attachment": "Attachment"
+    "attachment": "Attachment",
+    "sending": "Sending…",
+    "notSentTapToRetry": "Not sent. Tap to retry."
   },
   "newConversation": {
     "classTeacherOf": "Class teacher {{section}}",
