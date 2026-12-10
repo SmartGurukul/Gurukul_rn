@@ -25,6 +25,7 @@ export default function RegisterStudentScreen({ schoolId, onBack, onSubmitted }:
   const keyboardInset = useKeyboardInset();
   const [useInviteCode, setUseInviteCode] = useState(false);
   const [registrationNumber, setRegistrationNumber] = useState('');
+  const [parentContact, setParentContact] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +35,8 @@ export default function RegisterStudentScreen({ schoolId, onBack, onSubmitted }:
 
   const passwordsMatch = password === confirmPassword;
   const referenceValue = useInviteCode ? inviteCode : registrationNumber;
-  const canSubmit = !!referenceValue && !!username && password.length >= 8 && passwordsMatch;
+  const canSubmit =
+    !!referenceValue && (useInviteCode || !!parentContact.trim()) && !!username && password.length >= 8 && passwordsMatch;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -43,7 +45,7 @@ export default function RegisterStudentScreen({ schoolId, onBack, onSubmitted }:
     try {
       const result = useInviteCode
         ? await registerStudentWithInvite(schoolId, { inviteCode, username, password })
-        : await registerStudent(schoolId, { registrationNumber, username, password });
+        : await registerStudent(schoolId, { registrationNumber, parentContact: parentContact.trim(), username, password });
       onSubmitted(result.message);
     } catch (e) {
       setError(getErrorMessage(e));
@@ -96,13 +98,23 @@ export default function RegisterStudentScreen({ schoolId, onBack, onSubmitted }:
             placeholder="e.g. K7M2QXPZ"
           />
         ) : (
-          <LabeledInput
-            label={t('registration.student.registrationNumber')}
-            value={registrationNumber}
-            onChangeText={setRegistrationNumber}
-            autoCapitalize="characters"
-            placeholder={t('registration.student.registrationNumberPlaceholder')}
-          />
+          <>
+            <LabeledInput
+              label={t('registration.student.registrationNumber')}
+              value={registrationNumber}
+              onChangeText={setRegistrationNumber}
+              autoCapitalize="characters"
+              placeholder={t('registration.student.registrationNumberPlaceholder')}
+            />
+            <LabeledInput
+              label={t('registration.student.parentContact')}
+              value={parentContact}
+              onChangeText={setParentContact}
+              keyboardType="phone-pad"
+              placeholder={t('registration.student.parentContactPlaceholder')}
+            />
+            <Text style={styles.hint}>{t('registration.student.parentContactHint')}</Text>
+          </>
         )}
 
         <Text style={styles.sectionLabel}>{t('registration.yourLogin')}</Text>
@@ -177,6 +189,12 @@ const styles = StyleSheet.create({
   toggleButtonActive: { backgroundColor: colors.primary },
   toggleText: { color: colors.textMuted, fontWeight: '700', fontSize: 13 },
   toggleTextActive: { color: colors.white },
+  hint: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: -spacing.xs,
+    marginBottom: spacing.sm,
+  },
   sectionLabel: {
     fontSize: 14,
     fontWeight: '800',
