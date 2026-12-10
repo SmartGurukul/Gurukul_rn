@@ -307,9 +307,13 @@ describe('runActions', () => {
       DRAFT: ['cancel', 'process'],
       PROCESSED: ['cancel', 'hold', 'pay', 'recalculate'],
       PARTIALLY_PAID: ['hold', 'pay', 'recalculate'],
-      PAID: [],
+      PAID: ['recalculate'],
       CANCELLED: ['runAgain'],
     });
+  });
+
+  it('lets a fully paid run be recalculated (to add staff left out), never cancelled', () => {
+    expect(shown(run({ status: 'PAID', lineCount: 3, paidLineCount: 3, payableLineCount: 0 }))).toEqual(['recalculate']);
   });
 
   it('lets a legacy PAID run with no paid lines be recalculated or cancelled', () => {
@@ -360,8 +364,8 @@ describe('runActions', () => {
     expect(skippedAction(skipped({ reason: 'NET_NOT_POSITIVE' }), open)).toBe('FIX_STRUCTURE');
     expect(skippedAction(skipped({ reason: 'STRUCTURE_STARTS_AFTER_MONTH' }), open)).toBe('FIX_STRUCTURE');
     expect(skippedAction(skipped({ reason: 'NOT_IN_RUN' }), open)).toBe('RECALCULATE');
-    // A fully paid run can't be recalculated, so it just says they're not in it.
-    expect(skippedAction(skipped({ reason: 'NOT_IN_RUN' }), paid)).toBeNull();
+    // A fully paid run can be recalculated too: that is how someone left out of it gets paid.
+    expect(skippedAction(skipped({ reason: 'NOT_IN_RUN' }), paid)).toBe('RECALCULATE');
   });
 });
 
