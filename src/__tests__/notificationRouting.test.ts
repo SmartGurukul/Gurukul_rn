@@ -50,6 +50,14 @@ describe('notificationTarget', () => {
     expect(notificationTarget(bus, 'TEACHER')).toBeNull();
   });
 
+  it('opens the companion home for a student tutor reminder only', () => {
+    const reminder = { type: 'TUTOR_REMINDER', studentId: 's1' };
+    expect(notificationTarget(reminder, 'STUDENT')).toEqual({ screen: 'TutorHome' });
+    for (const role of ['PARENT', 'TEACHER', 'ADMIN']) {
+      expect(notificationTarget(reminder, role)).toBeNull();
+    }
+  });
+
   it('returns null for unknown or missing payloads', () => {
     expect(notificationTarget(undefined, 'PARENT')).toBeNull();
     expect(notificationTarget({ type: 'SOMETHING_NEW' }, 'PARENT')).toBeNull();

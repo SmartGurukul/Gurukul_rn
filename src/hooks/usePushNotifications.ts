@@ -240,7 +240,8 @@ export function usePushNotifications(schoolId: string | null, session: Session |
         // the staff member's payslip; BOT_ACTION_READY (a helpdesk-bot timetable proposal waiting
         // for the admin who asked) opens the helpdesk chat with its card, unless that chat is
         // already open (see isTargetShowing); AI_MISUSE_PAUSED (someone's AI help was paused) opens
-        // an admin's AI misuse log.
+        // an admin's AI misuse log; TUTOR_REMINDER (the companion's daily nudge) opens a student's
+        // companion home.
         const target = notificationTarget(data, session.role);
         if (target && !isTargetShowing(target, navigationRef.getCurrentRoute())) {
           openNotificationTarget(session.schoolId, target, navigationRef.navigate).catch(() => {});
