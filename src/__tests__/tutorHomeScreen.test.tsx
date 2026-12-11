@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { Text } from 'react-native';
 
-import type { TutorAccess, TutorCompanionHome } from '../api/types';
+import type { TutorAccess, TutorCompanionHome, TutorTodayLesson } from '../api/types';
 import { SchoolContext } from '../context/SchoolContext';
 import en from '../i18n/locales/en.json';
 import { TutorHomeScreen } from '../screens/principal/TutorHomeScreen';
@@ -14,6 +14,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('../api/tutor', () => ({
   getMyTutorAccess: jest.fn(),
   getMyTutorCompanion: jest.fn(),
+  getMyTutorToday: jest.fn(),
   startTutorSession: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -44,6 +45,7 @@ const { act, create } = jest.requireActual<{
 const tutorApi = jest.requireMock('../api/tutor') as {
   getMyTutorAccess: jest.Mock;
   getMyTutorCompanion: jest.Mock;
+  getMyTutorToday: jest.Mock;
   startTutorSession: jest.Mock;
 };
 
@@ -86,6 +88,23 @@ beforeAll(async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   tutorApi.getMyTutorAccess.mockResolvedValue(allowed);
+  tutorApi.getMyTutorToday.mockResolvedValue({ date: '2026-12-11', lessons: [] });
+});
+
+const lesson = (over: Partial<TutorTodayLesson>): TutorTodayLesson => ({
+  subjectId: 'sub-sci',
+  subjectName: 'Science',
+  chapterId: 'jesc1-c02',
+  chapterNumber: 2,
+  chapterTitle: 'Acids, Bases and Salts',
+  bookTitle: 'Science',
+  ingested: true,
+  mastery: null,
+  since: '2026-12-10T04:00:00Z',
+  periodNumber: 3,
+  today: true,
+  activeSessionId: null,
+  ...over,
 });
 
 describe('TutorHomeScreen', () => {
@@ -163,5 +182,56 @@ describe('TutorHomeScreen', () => {
     expect(tree.root.findAllByProps({ testID: 'tutor-home-talk' })).toHaveLength(0);
     expect(tree.root.findAllByProps({ testID: 'tutor-home-study' })).toHaveLength(0);
     expect(texts(tree)).toContain('You have used all your sessions. Ask your school for more.');
+  });
+
+  it('lists the chapters taught in class, today first, and starts or resumes a session on one', async () => {
+    tutorApi.getMyTutorCompanion.mockResolvedValue(hatched);
+    tutorApi.getMyTutorToday.mockResolvedValue({
+      date: '2026-12-11',
+      lessons: [
+        lesson({ subjectId: 'sub-math', subjectName: 'Mathematics', chapterId: 'jemh1-c03', chapterNumber: 3, chapterTitle: 'Pair of Linear Equations', today: false, periodNumber: null, activeSessionId: 'sess-math' }),
+        lesson({}),
+        lesson({ subjectId: 'sub-eng', subjectName: 'English', chapterId: 'jeff1-c01', chapterNumber: 1, chapterTitle: 'A Letter to God', ingested: false }),
+      ],
+    });
+    tutorApi.startTutorSession.mockResolvedValue({ id: 'sess-sci', turns: [] });
+    const tree = await renderScreen();
+
+    expect(texts(tree)).toContain('In class');
+    const cards = tree.root.findAllByProps({ testID: 'tutor-home-in-class' });
+    expect(cards.length).toBeGreaterThan(0);
+    const all = texts(tree);
+    expect(all).toContain('In class today · Science');
+    expect(all).toContain('Ch 2. Acids, Bases and Salts');
+    expect(all).toContain('Recently in class · Mathematics');
+    expect(all).toContain('Not ready for the tutor yet');
+    // Today's subjects come before the rest.
+    expect(all.indexOf('In class today · Science')).toBeLessThan(all.indexOf('Recently in class · Mathematics'));
+
+    await act(async () => {
+      (tree.root.findByProps({ testID: 'tutor-home-lesson-open-jesc1-c02' }).props.onPress as () => void)();
+    });
+    expect(tutorApi.startTutorSession).toHaveBeenCalledWith('school-1', 'jesc1-c02', 'VOICE');
+    expect(navigation.navigate).toHaveBeenCalledWith('TutorSession', { sessionId: 'sess-sci', session: { id: 'sess-sci', turns: [] } });
+
+    await act(async () => {
+      (tree.root.findByProps({ testID: 'tutor-home-lesson-open-jemh1-c03' }).props.onPress as () => void)();
+    });
+    expect(navigation.navigate).toHaveBeenCalledWith('TutorSession', { sessionId: 'sess-math' });
+    expect(tutorApi.startTutorSession).toHaveBeenCalledTimes(1);
+
+    // A chapter the tutor cannot teach yet stays disabled.
+    expect(tree.root.findByProps({ testID: 'tutor-home-lesson-open-jeff1-c01' }).props.disabled).toBe(true);
+  });
+
+  it('leaves the In class section out when nothing is marked or the call fails', async () => {
+    tutorApi.getMyTutorCompanion.mockResolvedValue({ ...hatched, suggestedChapter: { ...hatched.suggestedChapter!, reason: 'IN_CLASS' } });
+    tutorApi.getMyTutorToday.mockRejectedValue(new Error('404'));
+    const tree = await renderScreen();
+
+    expect(tree.root.findAllByProps({ testID: 'tutor-home-in-class' })).toHaveLength(0);
+    // The home itself still works, and the suggestion says it is the class chapter.
+    expect(texts(tree)).toContain('Talk to Pixel');
+    expect(texts(tree)).toContain('In class now · Science · Chemical Reactions and Equations');
   });
 });

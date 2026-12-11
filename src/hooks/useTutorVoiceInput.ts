@@ -7,13 +7,13 @@ import {
   useAudioRecorderState,
   type RecordingOptions,
 } from 'expo-audio';
-import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError, NetworkError } from '../api/client';
 import { getErrorMessage } from '../api/errorMessage';
 import { getMyTutorAccess, transcribeTutorAudio } from '../api/tutor';
+import { stopTutorSpeech } from '../utils/tutorSpeech';
 
 /** Longest clip the server accepts (contract: ≤ 60 s, ≤ 10 MB). */
 export const MAX_RECORDING_SECONDS = 60;
@@ -70,6 +70,8 @@ export function useTutorVoiceInput({ schoolId, autoStop, busy, onTranscript }: O
   // Hidden until the server says it has a speech provider, so nothing is recorded that cannot be heard.
   const [micHidden, setMicHidden] = useState(true);
   const [micNotice, setMicNotice] = useState<string | null>(null);
+  // The access response also says whether the server can read replies in a natural voice.
+  const [naturalVoice, setNaturalVoice] = useState(false);
 
   const heardSpeechAt = useRef<number | null>(null);
   const listenStartedAt = useRef<number>(0);
@@ -86,7 +88,9 @@ export function useTutorVoiceInput({ schoolId, autoStop, busy, onTranscript }: O
     let cancelled = false;
     getMyTutorAccess(schoolId)
       .then((access) => {
-        if (!cancelled) setMicHidden(!access.voiceInputAvailable);
+        if (cancelled) return;
+        setMicHidden(!access.voiceInputAvailable);
+        setNaturalVoice(!!access.naturalVoiceAvailable);
       })
       .catch(() => {});
     return () => {
@@ -180,7 +184,7 @@ export function useTutorVoiceInput({ schoolId, autoStop, busy, onTranscript }: O
         setMicNotice(t('tutor.session.micDenied'));
         return;
       }
-      Speech.stop().catch(() => {});
+      stopTutorSpeech();
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
@@ -222,6 +226,7 @@ export function useTutorVoiceInput({ schoolId, autoStop, busy, onTranscript }: O
     micHidden,
     micNotice,
     setMicNotice,
+    naturalVoice,
     startRecording,
     stopRecording,
     cancelRecording,

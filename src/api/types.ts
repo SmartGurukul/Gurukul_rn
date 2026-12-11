@@ -3060,6 +3060,17 @@ export interface ResourceSubject {
   curriculumSubjectKey: string | null;
   curriculumSubjectName: string | null;
   books: ResourceBook[];
+  /** The chapter (a `chapterId` from `books`) a teacher marked as being taught in class now; absent from an older server. */
+  teachingNowChapterId?: string | null;
+  /** When it was marked (ISO instant). */
+  teachingNowSince?: string | null;
+}
+
+/** PUT /api/v1/class-sections/{sectionId}/subjects/{subjectId}/teaching-now */
+export interface TeachingNow {
+  subjectId: string;
+  chapterId: string | null;
+  since: string | null;
 }
 
 export interface SectionResources {
@@ -3135,6 +3146,8 @@ export interface TutorAccess {
   history: TutorEntitlement[];
   /** True when the server has a speech-to-text provider; the mic shows only then. */
   voiceInputAvailable?: boolean;
+  /** True when the server can read the tutor's replies aloud in a natural voice (POST /tutor/speak). */
+  naturalVoiceAvailable?: boolean;
 }
 
 /** The student's own tutor character (workspace specs/ai-tutor-companion). */
@@ -3161,6 +3174,39 @@ export interface TutorSuggestedChapter {
   subjectName: string;
   /** The open session on this chapter, when there is one. */
   activeSessionId: string | null;
+  /** Why this chapter: an open session, the chapter being taught in class, or the last one studied. Absent from an older server. */
+  reason?: 'ACTIVE' | 'IN_CLASS' | 'LAST' | null;
+}
+
+/** One chapter the student's class is on now (GET /api/v1/tutor/me/today). */
+export interface TutorTodayLesson {
+  subjectId: string;
+  subjectName: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  bookTitle: string;
+  ingested: boolean;
+  mastery: number | null;
+  /** When the teacher marked it (ISO instant). */
+  since: string;
+  periodNumber: number | null;
+  /** True when the subject is on today's timetable; those come first. */
+  today: boolean;
+  activeSessionId: string | null;
+}
+
+export interface TutorToday {
+  /** YYYY-MM-DD */
+  date: string;
+  lessons: TutorTodayLesson[];
+}
+
+/** POST /api/v1/tutor/speak */
+export interface TutorSpeech {
+  audioBase64: string;
+  /** 'audio/mpeg' */
+  mimeType: string;
 }
 
 /** The companion home: character (null until hatched), streak, memory and what to do next. */
@@ -3270,6 +3316,8 @@ export interface TutorPlanView {
   practice: string[];
   /** Phase 2: the knowledge points the plan targets; absent from older servers. */
   focusPointIds?: string[];
+  /** One short board line per step, in step order; may be shorter or absent for older sessions. */
+  board?: string[];
 }
 
 // Phase 2: knowledge map, diagnostic and hint ladder (workspace specs/ai-tutor-adaptive/spec.md)
@@ -3374,6 +3422,9 @@ export interface TutorSessionView {
    * servers) when there is nothing to ask. Only POST /sessions carries it.
    */
   diagnostic?: TutorDiagnostic | null;
+  /** 0-based step being taught; equals stepCount when every step is done. Absent from an older server. */
+  stepIndex?: number;
+  stepCount?: number;
   summary: string | null;
   parentNote: string | null;
   xpAwarded: number | null;
@@ -3392,6 +3443,9 @@ export interface TutorTurnResult {
   hintLevel?: number;
   /** Phase 2: the knowledge point the reply is about; absent from older servers. */
   knowledgePointId?: string | null;
+  /** The lesson step after this turn; absent from an older server. */
+  stepIndex?: number;
+  stepCount?: number;
 }
 
 export interface TutorSessionSummary {

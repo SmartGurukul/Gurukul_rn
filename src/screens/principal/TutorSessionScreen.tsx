@@ -1,6 +1,5 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -43,10 +42,11 @@ import {
   TUTOR_STAGES,
   visibleTurns,
 } from '../../utils/tutor';
+import { speakTutor, stopTutorSpeech } from '../../utils/tutorSpeech';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorSession'>;
 
-const SPEECH_OPTIONS: Speech.SpeechOptions = { language: 'en-IN', rate: 0.95 };
+const SPEECH_OPTIONS = { language: 'en-IN', rate: 0.95 };
 
 /**
  * A live tutoring session: the turns so far, the stage strip, the tutor's citations, and a
@@ -67,6 +67,10 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [turns, setTurns] = useState<TutorTurnView[]>(route.params.session?.turns ?? []);
   const [stage, setStage] = useState<TutorStage | null>(route.params.session?.stage ?? null);
+  // The lesson rhythm (specs/tutor-class-lessons-voice): which plan step is being taught, from the
+  // session and then each turn. Absent from an older server, and then no board shows.
+  const [stepIndex, setStepIndex] = useState<number | null>(route.params.session?.stepIndex ?? null);
+  const [stepCount, setStepCount] = useState<number | null>(route.params.session?.stepCount ?? null);
   const [ended, setEnded] = useState(route.params.session ? route.params.session.status !== 'ACTIVE' : false);
   // The guard's text for the latest reply, shown above that bubble until the next reply.
   const [notice, setNotice] = useState<{ turnId: string; text: string } | null>(null);
@@ -115,6 +119,10 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   // Set while a reply is being read aloud, so hands-free knows a turn just ended when it stops.
   const wasSpeaking = useRef(false);
 
+  // The server's natural voice (naturalVoiceAvailable, from the voice-input hook's access call);
+  // read through a ref by the speech effects, which run before the hook below.
+  const naturalVoiceRef = useRef(false);
+
   // Which tutor reply was last read aloud, so resuming a session does not re-read old turns.
   const lastSpoken = useRef<string | null>(null);
 
@@ -127,6 +135,8 @@ export function TutorSessionScreen({ route, navigation }: Props) {
         setSession(view);
         setTurns(view.turns);
         setStage(view.stage);
+        setStepIndex(view.stepIndex ?? null);
+        setStepCount(view.stepCount ?? null);
         setEnded(view.status !== 'ACTIVE');
         setSpeakOn(view.mode === 'VOICE');
         setViewMode(view.mode === 'VOICE' ? 'companion' : 'chat');
@@ -149,15 +159,17 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     if (!latest || latest.id === lastSpoken.current) return;
     lastSpoken.current = latest.id;
     if (!speakOn) return;
-    Speech.stop().catch(() => {});
-    setSpeaking(true);
-    Speech.speak(latest.content, {
+    speakTutor(latest.content, {
       ...SPEECH_OPTIONS,
+      schoolId,
+      natural: naturalVoiceRef.current,
       onDone: () => setSpeaking(false),
       onStopped: () => setSpeaking(false),
       onError: () => setSpeaking(false),
     });
-  }, [latest, speakOn]);
+    // After speakTutor: it stops the line before, whose onStopped clears the flag.
+    setSpeaking(true);
+  }, [latest, speakOn, schoolId]);
 
   // Compose and (for a fresh voice session) speak the warm greeting once the session is known.
   useEffect(() => {
@@ -192,14 +204,16 @@ export function TutorSessionScreen({ route, navigation }: Props) {
       setGreeting(text);
       // Speak the greeting only for a fresh voice session with the speaker on, before any reply exists.
       if (mode === 'VOICE' && speakOn && !hasTutorTurn && !latestTutorTurn(turns)) {
-        Speech.stop().catch(() => {});
-        setSpeaking(true);
-        Speech.speak(text, {
+        speakTutor(text, {
           ...SPEECH_OPTIONS,
+          schoolId,
+          natural: naturalVoiceRef.current,
           onDone: () => setSpeaking(false),
           onStopped: () => setSpeaking(false),
           onError: () => setSpeaking(false),
         });
+        // After speakTutor: it stops the line before, whose onStopped clears the flag.
+        setSpeaking(true);
       }
     })();
     return () => {
@@ -210,14 +224,17 @@ export function TutorSessionScreen({ route, navigation }: Props) {
 
   useEffect(
     () => () => {
-      Speech.stop().catch(() => {});
+      stopTutorSpeech();
     },
     [],
   );
 
+  // Leaving the screen (another screen pushed on top) silences the tutor too.
+  useEffect(() => navigation.addListener('blur', () => stopTutorSpeech()), [navigation]);
+
   const toggleSpeaker = () => {
     if (speakOn) {
-      Speech.stop().catch(() => {});
+      stopTutorSpeech();
       setSpeaking(false);
     }
     setSpeakOn((on) => !on);
@@ -246,6 +263,8 @@ export function TutorSessionScreen({ route, navigation }: Props) {
         const result = await sendTutorTurn(schoolId, sessionId, content);
         setTurns((prev) => [...prev, result.turn]);
         setStage(result.stage);
+        if (typeof result.stepIndex === 'number') setStepIndex(result.stepIndex);
+        if (typeof result.stepCount === 'number') setStepCount(result.stepCount);
         setNotice(result.notice ? { turnId: result.turn.id, text: result.notice } : null);
         if (result.sessionEnded || result.status !== 'ACTIVE') {
           setEnded(true);
@@ -290,7 +309,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
 
   // Voice input (shared with the companion chat). A voice session sends what was said straight
   // away; a text session puts it in the box to edit first.
-  const { recording, seconds, transcribing, micHidden, micNotice, startRecording, stopRecording } = useTutorVoiceInput({
+  const { recording, seconds, transcribing, micHidden, micNotice, naturalVoice, startRecording, stopRecording } = useTutorVoiceInput({
     schoolId,
     autoStop: handsFree,
     busy: sending,
@@ -299,6 +318,10 @@ export function TutorSessionScreen({ route, navigation }: Props) {
       else setInput((current) => (current.trim() ? `${current.trim()} ${spoken}` : spoken));
     },
   });
+
+  useEffect(() => {
+    naturalVoiceRef.current = naturalVoice;
+  }, [naturalVoice]);
 
   // Hands-free start: the moment the tutor's voice stops, listen for the student's answer.
   useEffect(() => {
@@ -324,7 +347,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
           setClosing(true);
           try {
             const view = await closeTutorSession(schoolId, sessionId);
-            Speech.stop().catch(() => {});
+            stopTutorSpeech();
             setSession(view);
             setTurns(view.turns.length ? view.turns : turns);
             setStage(view.stage);
@@ -356,6 +379,22 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   // What the character "says": the tutor's latest line, else the warm greeting.
   const caption = latest?.content ?? greeting ?? '';
   const toggleView = () => setViewMode((m) => (m === 'companion' ? 'chat' : 'companion'));
+
+  // The board: while teaching, the step in hand and its one line (plan.board), like a teacher's
+  // blackboard. An older session without board lines shows the step itself.
+  const boardStep = !ended && stage === 'TEACH' && stepCount && stepCount > 0 && stepIndex !== null && stepIndex >= 0 && stepIndex < stepCount ? stepIndex : null;
+  const boardLine = boardStep !== null ? (session?.plan?.board?.[boardStep] ?? session?.plan?.steps?.[boardStep] ?? null) : null;
+  const boardCard =
+    boardStep !== null ? (
+      <View style={styles.board} testID="tutor-board" accessibilityRole="summary">
+        <Text style={styles.boardStep}>{t('tutor.session.boardStep', { current: boardStep + 1, total: stepCount })}</Text>
+        {boardLine ? (
+          <Text style={styles.boardLine} numberOfLines={3}>
+            {boardLine}
+          </Text>
+        ) : null}
+      </View>
+    ) : null;
 
   const renderTurn = ({ item }: { item: TutorTurnView }) => {
     const mine = item.role === 'STUDENT';
@@ -632,6 +671,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
         </View>
       </ScreenHeader>
 
+      {!loading && !loadError && !(diagnostic && !ended) ? boardCard : null}
       {loading ? (
         <ActivityIndicator color={colors.primary} style={styles.loading} />
       ) : loadError ? (
@@ -741,6 +781,17 @@ export function TutorSessionScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  board: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: tints.mint.bg,
+    gap: 2,
+  },
+  boardStep: { fontFamily: fonts.bodySemibold, fontSize: 12, color: tints.mint.fg },
+  boardLine: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 21, color: colors.textPrimary },
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   loading: { marginTop: spacing.xxl },

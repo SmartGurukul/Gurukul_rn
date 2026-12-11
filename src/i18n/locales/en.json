@@ -3922,7 +3922,12 @@
     "noVideos": "No videos yet",
     "nextUp": "Next: {{title}}",
     "play": "Play",
-    "nowPlayingShort": "Now playing"
+    "nowPlayingShort": "Now playing",
+    "teachingNowSet": "Teaching this now",
+    "teachingNowStop": "Stop marking as teaching",
+    "teachingNowBadge": "Teaching now",
+    "inClassNowBadge": "In class now",
+    "teachingNowFailed": "Could not mark this chapter. Try again."
   },
   "webDocument": {
     "loading": "Loading…",
@@ -3997,7 +4002,17 @@
       "handsFree": "Hands-free",
       "handsFreeOn": "Listening starts by itself after {{name}} speaks",
       "handsFreeOff": "Tap the mic to speak",
-      "talkDefault": "Talk to your tutor"
+      "talkDefault": "Talk to your tutor",
+      "inClass": {
+        "title": "In class",
+        "today": "In class today",
+        "recent": "Recently in class",
+        "now": "In class now",
+        "chapter": "Ch {{number}}. {{title}}",
+        "start": "Start",
+        "resume": "Continue",
+        "notReady": "Not ready for the tutor yet"
+      }
     },
     "setup": {
       "titleFirst": "Meet your tutor",
@@ -4155,7 +4170,8 @@
       "backToChapters": "Back to chapters",
       "seeSessions": "See my sessions",
       "fromTextbook": "From your textbook",
-      "page": "Page {{page}}"
+      "page": "Page {{page}}",
+      "boardStep": "Step {{current}} of {{total}}"
     },
     "sessions": {
       "title": "My sessions",

@@ -30,6 +30,7 @@ import {
   visibleBooks,
   visibleChapters,
   withChapterHidden,
+  withTeachingNow,
 } from '../utils/resources';
 
 const video = { mediaId: 'm1', url: 'https://cdn.example/leph1-c01/chapter/en.mp4', language: 'en', durationSec: 725, posterUrl: null };
@@ -174,6 +175,20 @@ describe('withChapterHidden', () => {
     expect(currentBook.chapters.map((c) => c.hidden)).toEqual([true, true, false]);
     expect(physics.books[0].chapters[0].hidden).toBe(false);
     expect(next.subjects[0].books[1]).toBe(physics.books[1]);
+  });
+});
+
+describe('withTeachingNow', () => {
+  it('sets and clears one subject\'s teaching-now chapter', () => {
+    const chemistry = subject({ subjectId: 'sub-chem', subjectName: 'Chemistry' });
+    const data = { subjects: [physics, chemistry] };
+    const marked = withTeachingNow(data, physics.subjectId, 'leph1-c03', '2026-12-11T04:00:00Z');
+    expect(marked.subjects[0].teachingNowChapterId).toBe('leph1-c03');
+    expect(marked.subjects[0].teachingNowSince).toBe('2026-12-11T04:00:00Z');
+    expect(marked.subjects[1]).toBe(chemistry);
+    const cleared = withTeachingNow(marked, physics.subjectId, null, '2026-12-11T05:00:00Z');
+    expect(cleared.subjects[0].teachingNowChapterId).toBeNull();
+    expect(cleared.subjects[0].teachingNowSince).toBeNull();
   });
 });
 

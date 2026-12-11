@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getErrorMessage } from '../../api/errorMessage';
-import { getMyTutorAccess, getMyTutorCompanion, startTutorSession } from '../../api/tutor';
-import type { TutorAccess, TutorCompanionHome } from '../../api/types';
+import { getMyTutorAccess, getMyTutorCompanion, getMyTutorToday, startTutorSession } from '../../api/tutor';
+import type { TutorAccess, TutorCompanionHome, TutorTodayLesson } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
@@ -26,6 +26,10 @@ type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorHome'>;
  * (or resumes) a voice session on the chapter it suggests. Subjects, the weekly quiz, past
  * sessions and "what it remembers" are a row of links below. Until the student hatches a companion,
  * the character sits unnamed with a "Meet your tutor" button.
+ *
+ * Above it all, "In class" lists the chapters the student's teachers marked as being taught now
+ * (workspace specs/tutor-class-lessons-voice), today's timetable first; tapping one starts or resumes
+ * a session on it. The section is left out when there is nothing marked or the call fails.
  */
 export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: boolean }) {
   const { t } = useTranslation();
@@ -36,9 +40,17 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [lessons, setLessons] = useState<TutorTodayLesson[]>([]);
+  const [startingLesson, setStartingLesson] = useState<string | null>(null);
+  const [lessonError, setLessonError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
+    // "In class" is extra: a failure (an older server, no access) only hides the section.
+    void getMyTutorToday(schoolId)
+      // The server already sorts today's first; keep that order and make sure of it.
+      .then((res) => setLessons([...(res?.lessons ?? [])].sort((x, y) => Number(y.today) - Number(x.today))))
+      .catch(() => setLessons([]));
     try {
       const [homeRes, accessRes] = await Promise.all([getMyTutorCompanion(schoolId), getMyTutorAccess(schoolId)]);
       setHome(homeRes);
@@ -78,6 +90,64 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
       setStarting(false);
     }
   };
+
+  const openLesson = async (lesson: TutorTodayLesson) => {
+    if (startingLesson) return;
+    if (lesson.activeSessionId) {
+      navigation.navigate('TutorSession', { sessionId: lesson.activeSessionId });
+      return;
+    }
+    if (!lesson.ingested) return;
+    setStartingLesson(lesson.chapterId);
+    setLessonError(null);
+    try {
+      const session = await startTutorSession(schoolId, lesson.chapterId, 'VOICE');
+      navigation.navigate('TutorSession', { sessionId: session.id, session });
+    } catch (e) {
+      setLessonError(getErrorMessage(e));
+    } finally {
+      setStartingLesson(null);
+    }
+  };
+
+  const inClass =
+    allowed && lessons.length > 0 ? (
+      <View style={styles.inClass} testID="tutor-home-in-class">
+        <Text style={styles.inClassTitle}>{t('tutor.home.inClass.title')}</Text>
+        {lessons.map((lesson) => {
+          const busy = startingLesson === lesson.chapterId;
+          const canOpen = !!lesson.activeSessionId || lesson.ingested;
+          const label = lesson.activeSessionId ? t('tutor.home.inClass.resume') : t('tutor.home.inClass.start');
+          return (
+            <View key={`${lesson.subjectId}-${lesson.chapterId}`} style={styles.lessonCard} testID={`tutor-home-lesson-${lesson.chapterId}`}>
+              <View style={styles.lessonText}>
+                <Text style={[styles.lessonWhen, lesson.today && styles.lessonWhenToday]}>
+                  {lesson.today ? t('tutor.home.inClass.today') : t('tutor.home.inClass.recent')}
+                  {' · '}
+                  {lesson.subjectName}
+                </Text>
+                <Text style={styles.lessonChapter} numberOfLines={2}>
+                  {t('tutor.home.inClass.chapter', { number: lesson.chapterNumber, title: lesson.chapterTitle })}
+                </Text>
+                {!canOpen ? <Text style={styles.lessonNote}>{t('tutor.home.inClass.notReady')}</Text> : null}
+              </View>
+              <Pressable
+                style={[styles.lessonButton, (!canOpen || busy) && styles.disabled]}
+                onPress={() => void openLesson(lesson)}
+                disabled={!canOpen || busy || !!startingLesson}
+                accessibilityRole="button"
+                accessibilityLabel={`${label}: ${lesson.chapterTitle}`}
+                accessibilityState={{ disabled: !canOpen || busy }}
+                testID={`tutor-home-lesson-open-${lesson.chapterId}`}
+              >
+                {busy ? <ActivityIndicator color={colors.white} size="small" /> : <Text style={styles.lessonButtonText}>{label}</Text>}
+              </Pressable>
+            </View>
+          );
+        })}
+        {lessonError ? <ErrorNotice message={lessonError} /> : null}
+      </View>
+    ) : null;
 
   const talkLabel = companion ? t('tutor.home.talk', { name }) : t('tutor.home.talkDefault');
   const studyLabel = next?.activeSessionId
@@ -133,6 +203,7 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
           <ErrorNotice message={error} />
         ) : (
           <>
+            {inClass}
             <View style={[styles.stage, { backgroundColor: COMPANION_PALETTES[look].face }]} testID="tutor-home-stage">
               <View style={[styles.halo, { backgroundColor: COMPANION_PALETTES[look].body }]} />
               <TutorCompanion state={allowed ? 'idle' : 'thinking'} size={188} look={look} />
@@ -196,6 +267,7 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
                       </Text>
                     </Pressable>
                     <Text style={styles.nextHint} numberOfLines={2}>
+                      {next.reason === 'IN_CLASS' ? `${t('tutor.home.inClass.now')} · ` : ''}
                       {next.subjectName} · {next.chapterTitle}
                     </Text>
                   </>
@@ -294,6 +366,30 @@ const styles = StyleSheet.create({
   lockRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   lockLabel: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16 },
   lockText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+  inClass: { gap: spacing.sm, marginBottom: spacing.lg },
+  inClassTitle: { fontFamily: fonts.headingMedium, fontSize: 16, color: colors.textPrimary },
+  lessonCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xxl,
+    padding: spacing.md,
+  },
+  lessonText: { flex: 1, gap: 2 },
+  lessonWhen: { fontFamily: fonts.bodySemibold, fontSize: 12, color: colors.textMuted },
+  lessonWhenToday: { color: tints.violet.fg },
+  lessonChapter: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20, color: colors.textPrimary },
+  lessonNote: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  lessonButton: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    minWidth: 84,
+    alignItems: 'center',
+  },
+  lessonButtonText: { fontFamily: fonts.headingMedium, fontSize: 14, color: colors.white },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xl },
   link: {
     width: '48%',
