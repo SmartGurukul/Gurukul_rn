@@ -4143,6 +4143,7 @@
       "recording": "Listening… {{seconds}}s",
       "stop": "Stop",
       "nothingHeard": "We couldn't hear anything. Try again, a little closer to the mic.",
+      "voiceUploadFailed": "Your recording didn't reach the server ({{reason}}). Tap the mic to try again, or switch to text.",
       "voiceUnavailable": "Voice input isn't available right now. Type your answer instead.",
       "micDenied": "Allow the microphone in your phone's settings to speak your answers.",
       "end": "End session",

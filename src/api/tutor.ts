@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, SLOW_TIMEOUT_MS } from './client';
 import type {
   TutorAccess,
   TutorChapterMap,
@@ -96,9 +96,17 @@ export function answerWeeklyTutorQuiz(schoolId: string, req: TutorQuizAnswersReq
  * TUTOR_STT_UNAVAILABLE means no speech provider is configured; the screen falls back to typing.
  */
 export function transcribeTutorAudio(schoolId: string, file: { uri: string; name: string; type: string }) {
-  const form = new FormData();
-  form.append('audio', file as unknown as Blob);
-  return api.post<TutorTranscription>('/api/v1/tutor/transcribe', form, schoolId);
+  // iOS needs a file:// URI for a multipart part; a bare path makes fetch fail as "Network request failed".
+  const uri = file.uri.startsWith('/') ? `file://${file.uri}` : file.uri;
+  // A fresh FormData for every send: after a 401 the request is sent again, and a multipart body
+  // that was already streamed once cannot be streamed a second time on every platform.
+  const form = () => {
+    const f = new FormData();
+    f.append('audio', { ...file, uri } as unknown as Blob);
+    return f;
+  };
+  // Speech-to-text on the server can take a while for a long clip.
+  return api.post<TutorTranscription>('/api/v1/tutor/transcribe', form, schoolId, { timeoutMs: SLOW_TIMEOUT_MS });
 }
 
 /** The companion home (workspace specs/ai-tutor-companion): character, streak, memory, check-in. */

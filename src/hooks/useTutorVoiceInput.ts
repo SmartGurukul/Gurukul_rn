@@ -11,7 +11,7 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ApiError } from '../api/client';
+import { ApiError, NetworkError } from '../api/client';
 import { getErrorMessage } from '../api/errorMessage';
 import { getMyTutorAccess, transcribeTutorAudio } from '../api/tutor';
 
@@ -134,24 +134,40 @@ export function useTutorVoiceInput({ schoolId, autoStop, busy, onTranscript }: O
     if (!uri) return;
     setTranscribing(true);
     setMicNotice(null);
+    let spoken: string;
     try {
-      const { text } = await transcribeTutorAudio(schoolId, { uri, name: 'answer.m4a', type: 'audio/m4a' });
-      const spoken = text.trim();
-      if (!spoken) {
-        setMicNotice(t('tutor.session.nothingHeard'));
-      } else {
-        setTranscribing(false);
-        await onTranscriptRef.current(spoken);
+      const clip = { uri, name: 'answer.m4a', type: 'audio/m4a' };
+      let result;
+      try {
+        result = await transcribeTutorAudio(schoolId, clip);
+      } catch (first) {
+        // One quiet retry when the upload itself failed (a dropped connection on mobile data).
+        if (!(first instanceof NetworkError && first.reason === 'offline')) throw first;
+        result = await transcribeTutorAudio(schoolId, clip);
       }
+      spoken = result.text.trim();
     } catch (e) {
+      setTranscribing(false);
       if (e instanceof ApiError && e.errorCode === 'TUTOR_STT_UNAVAILABLE') {
         setMicHidden(true);
         setMicNotice(e.message || t('tutor.session.voiceUnavailable'));
+      } else if (e instanceof NetworkError) {
+        // Say it was the recording that did not get through, and why, instead of a bare "offline".
+        setMicNotice(t('tutor.session.voiceUploadFailed', { reason: e.detail || e.message }));
       } else {
         setMicNotice(getErrorMessage(e));
       }
-    } finally {
-      setTranscribing(false);
+      return;
+    }
+    setTranscribing(false);
+    if (!spoken) {
+      setMicNotice(t('tutor.session.nothingHeard'));
+      return;
+    }
+    try {
+      await onTranscriptRef.current(spoken);
+    } catch (e) {
+      setMicNotice(getErrorMessage(e));
     }
   }, [recorder, schoolId, t]);
 
