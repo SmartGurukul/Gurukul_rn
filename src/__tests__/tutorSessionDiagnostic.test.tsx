@@ -308,3 +308,77 @@ describe('TutorSessionScreen: hint ladder (Phase 2)', () => {
     expect(texts(tree)).not.toContain('of 4');
   });
 });
+
+describe('TutorSessionScreen: the lesson board', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  const teaching: TutorSessionView = {
+    ...baseSession,
+    stage: 'TEACH',
+    plan: {
+      ...baseSession.plan!,
+      steps: ['What a chemical reaction is', 'Writing a word equation', 'Balancing an equation'],
+      board: ['Reactants → products', 'Word equation: name → name'],
+    },
+    turns: [turn({ id: 'teach-1', content: 'A reaction turns reactants into products.' })],
+    stepIndex: 0,
+    stepCount: 3,
+  };
+
+  const reply = (id: string, stepIndex: number, stage: TutorTurnResult['stage'] = 'TEACH'): TutorTurnResult => ({
+    turn: turn({ id, seq: 9, content: `Reply ${id}`, stage }),
+    stage,
+    status: 'ACTIVE',
+    notice: null,
+    sessionEnded: false,
+    stepIndex,
+    stepCount: 3,
+  });
+
+  async function sendText(tree: ReactTestRenderer, text: string) {
+    const input = tree.root.findByProps({ placeholder: en.tutor.session.placeholder });
+    act(() => (input.props.onChangeText as (value: string) => void)(text));
+    await act(async () => press(tree.root.findAll((n) => n.props.accessibilityRole === 'button' && texts(n) === en.tutor.session.send)[0]));
+  }
+
+  it('shows the step in hand with its board line and follows each turn', async () => {
+    const tree = render(teaching);
+    await flush();
+
+    expect(has(tree, 'tutor-board')).toBe(true);
+    let board = texts(byTestId(tree, 'tutor-board'));
+    expect(board).toContain('Step 1 of 3');
+    expect(board).toContain('Reactants → products');
+
+    tutorApi.sendTutorTurn.mockResolvedValueOnce(reply('r1', 1));
+    await sendText(tree, 'Products are what you get');
+    board = texts(byTestId(tree, 'tutor-board'));
+    expect(board).toContain('Step 2 of 3');
+    expect(board).toContain('Word equation: name → name');
+
+    // No board line for the third step (an older plan): the step itself shows.
+    tutorApi.sendTutorTurn.mockResolvedValueOnce(reply('r2', 2));
+    await sendText(tree, 'Magnesium + oxygen → magnesium oxide');
+    board = texts(byTestId(tree, 'tutor-board'));
+    expect(board).toContain('Step 3 of 3');
+    expect(board).toContain('Balancing an equation');
+
+    // Every step done: practice starts and the board goes.
+    tutorApi.sendTutorTurn.mockResolvedValueOnce(reply('r3', 3, 'PRACTICE'));
+    await sendText(tree, '2Mg + O2 → 2MgO');
+    expect(has(tree, 'tutor-board')).toBe(false);
+  });
+
+  it('shows no board for an older session without step progress, or outside TEACH', async () => {
+    const { stepIndex: _i, stepCount: _c, ...older } = teaching;
+    let tree = render(older);
+    await flush();
+    expect(has(tree, 'tutor-board')).toBe(false);
+
+    tree = render({ ...teaching, stage: 'RECAP' });
+    await flush();
+    expect(has(tree, 'tutor-board')).toBe(false);
+  });
+});

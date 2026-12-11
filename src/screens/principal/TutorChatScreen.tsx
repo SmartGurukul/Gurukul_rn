@@ -1,7 +1,6 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -30,6 +29,7 @@ import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { PrincipalStackParamList } from '../../types/principal';
 import { speechLanguageFor } from '../../utils/tutor';
+import { speakTutor, stopTutorSpeech } from '../../utils/tutorSpeech';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorChat'>;
 
@@ -101,6 +101,8 @@ export function TutorChatScreen({ navigation }: Props) {
   const activeRef = useRef(true);
   const sendingRef = useRef(false);
   const listenAgainRef = useRef<() => void>(() => {});
+  // The server's natural voice (naturalVoiceAvailable), from the voice-input hook's access call.
+  const naturalVoiceRef = useRef(false);
 
   const name = companion?.name ?? t('tutor.home.unnamed');
   const look = companion?.look ?? 'VIOLET';
@@ -114,9 +116,9 @@ export function TutorChatScreen({ navigation }: Props) {
   const speak = useCallback(
     (message: TutorChatMessage) => {
       writeItem(lastSpokenKey(schoolId), message.id);
-      Speech.stop().catch(() => {});
-      setSpeakingBoth(true);
-      Speech.speak(message.content, {
+      speakTutor(message.content, {
+        schoolId,
+        natural: naturalVoiceRef.current,
         language: speechLanguageFor(message.content),
         rate: SPEECH_RATE,
         onDone: () => {
@@ -127,13 +129,15 @@ export function TutorChatScreen({ navigation }: Props) {
         onStopped: () => setSpeakingBoth(false),
         onError: () => setSpeakingBoth(false),
       });
+      // After speakTutor: it stops the line before, whose onStopped clears the flag.
+      setSpeakingBoth(true);
     },
     [schoolId, setSpeakingBoth],
   );
 
   const stopSpeaking = useCallback(() => {
     if (!speakingRef.current) return;
-    Speech.stop().catch(() => {});
+    stopTutorSpeech();
     setSpeakingBoth(false);
   }, [setSpeakingBoth]);
 
@@ -171,7 +175,11 @@ export function TutorChatScreen({ navigation }: Props) {
     busy: sending,
     onTranscript: (spoken) => send(spoken, true),
   });
-  const { recording, transcribing, micHidden, startRecording, stopRecording, cancelRecording } = voice;
+  const { recording, transcribing, micHidden, naturalVoice, startRecording, stopRecording, cancelRecording } = voice;
+
+  useEffect(() => {
+    naturalVoiceRef.current = naturalVoice;
+  }, [naturalVoice]);
 
   useEffect(() => {
     listenAgainRef.current = () => {
@@ -213,7 +221,7 @@ export function TutorChatScreen({ navigation }: Props) {
   useEffect(() => {
     const offBlur = navigation.addListener('blur', () => {
       activeRef.current = false;
-      Speech.stop().catch(() => {});
+      stopTutorSpeech();
       setSpeakingBoth(false);
       void cancelRecording();
     });
@@ -229,7 +237,7 @@ export function TutorChatScreen({ navigation }: Props) {
   useEffect(
     () => () => {
       activeRef.current = false;
-      Speech.stop().catch(() => {});
+      stopTutorSpeech();
     },
     [],
   );

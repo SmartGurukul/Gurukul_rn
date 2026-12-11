@@ -16,6 +16,8 @@ import type {
   TutorReport,
   TutorSessionList,
   TutorSessionView,
+  TutorSpeech,
+  TutorToday,
   TutorTranscription,
   TutorTurnResult,
 } from './types';
@@ -107,6 +109,27 @@ export function transcribeTutorAudio(schoolId: string, file: { uri: string; name
   };
   // Speech-to-text on the server can take a while for a long clip.
   return api.post<TutorTranscription>('/api/v1/tutor/transcribe', form, schoolId, { timeoutMs: SLOW_TIMEOUT_MS });
+}
+
+/**
+ * The chapters the student's class is on now, as marked by their teachers: subjects on today's
+ * timetable first (in period order), then the rest.
+ */
+export function getMyTutorToday(schoolId: string) {
+  return api.get<TutorToday>('/api/v1/tutor/me/today', schoolId);
+}
+
+/** Longest text POST /tutor/speak takes in one call. */
+export const TUTOR_SPEAK_MAX_CHARS = 1500;
+
+/**
+ * The tutor's reply read aloud in a natural voice (an MP3, base64). 429 with errorCode
+ * TUTOR_VOICE_LIMIT past the daily cap, 503 TUTOR_TTS_UNAVAILABLE when not configured; the caller
+ * falls back to the device voice on any error.
+ */
+export function speakTutorText(schoolId: string, text: string, language?: 'hi' | 'en') {
+  const body = language ? { text, language } : { text };
+  return api.post<TutorSpeech>('/api/v1/tutor/speak', body, schoolId);
 }
 
 /** The companion home (workspace specs/ai-tutor-companion): character, streak, memory, check-in. */

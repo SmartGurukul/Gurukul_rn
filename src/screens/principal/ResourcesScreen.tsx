@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { getErrorMessage } from '../../api/errorMessage';
-import { getSectionResources, setChapterHidden } from '../../api/resources';
+import { getSectionResources, setChapterHidden, setTeachingNow } from '../../api/resources';
 import { readCachedResources, readLastOpened, writeCachedResources, writeLastOpened } from '../../api/resourcesCache';
 import type { ResourceSubject, SectionResources } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
@@ -40,6 +40,7 @@ import {
   subjectSummary,
   visibleResourceSubjects,
   withChapterHidden,
+  withTeachingNow,
   type JourneyStep,
 } from '../../utils/resources';
 import { useAppWidth } from '../../hooks/useAppWidth';
@@ -58,7 +59,10 @@ const GRID = 28;
  * The current step (last opened, else the first with a video) is the one bright, filled step.
  *
  * Teachers and admins see hidden chapters as dimmed steps and can hide or show one with a long
- * press. The last payload is cached per section so the journey still reads offline.
+ * press. The same sheet marks the chapter being taught in class now (workspace
+ * specs/tutor-class-lessons-voice); that chapter carries a "Teaching now" pill for everyone, and
+ * students see it under "In class" on the tutor home. The last payload is cached per section so the
+ * journey still reads offline.
  */
 export function ResourcesScreen({ route, navigation, embedded }: Props & { embedded?: boolean }) {
   const { t } = useTranslation();
@@ -158,6 +162,24 @@ export function ResourcesScreen({ route, navigation, embedded }: Props & { embed
     }
   };
 
+  const toggleTeachingNow = async (step: JourneyStep) => {
+    if (!data || !subject || busyChapter) return;
+    const subjectId = subject.subjectId;
+    const nextChapterId = subject.teachingNowChapterId === step.chapter.chapterId ? null : step.chapter.chapterId;
+    const before = data;
+    setBusyChapter(step.chapter.chapterId);
+    try {
+      const res = await setTeachingNow(schoolId, classSection.id, subjectId, nextChapterId);
+      const after = withTeachingNow(before, subjectId, res?.chapterId ?? nextChapterId, res?.since ?? null);
+      setData((cur) => (cur ? withTeachingNow(cur, subjectId, res?.chapterId ?? nextChapterId, res?.since ?? null) : cur));
+      writeCachedResources(schoolId, classSection.id, after);
+    } catch (e) {
+      showToast(getErrorMessage(e) || t('resources.teachingNowFailed'), 'error');
+    } finally {
+      setBusyChapter(null);
+    }
+  };
+
   const renderStep = (step: JourneyStep, index: number) => {
     const tone = stepTone(step, current);
     const dim = isDimmed(tone);
@@ -166,6 +188,7 @@ export function ResourcesScreen({ route, navigation, embedded }: Props & { embed
     const poster = step.chapter.video?.posterUrl ?? null;
     const label = step.chapter.hidden ? t('resources.show') : resumed ? t('resources.continue') : t('resources.startLearning');
     const onPress = () => (step.chapter.hidden ? toggleHidden(step) : openChapter(step));
+    const teachingNow = !!subject?.teachingNowChapterId && subject.teachingNowChapterId === step.chapter.chapterId;
 
     const thumbnail = (
       <View style={[styles.thumb, { borderColor: isCurrent ? accent.base : colors.border }, dim && styles.dim]}>
@@ -188,10 +211,19 @@ export function ResourcesScreen({ route, navigation, embedded }: Props & { embed
               <Text style={styles.hiddenPillText}>{t('resources.hiddenBadge')}</Text>
             </View>
           ) : null}
+          {teachingNow ? (
+            <View style={styles.teachingPill} testID={`resources-teaching-now-${step.chapter.chapterId}`}>
+              <Text style={styles.teachingPillText}>{canHide ? t('resources.teachingNowBadge') : t('resources.inClassNowBadge')}</Text>
+            </View>
+          ) : null}
         </View>
         <Text style={[styles.title, step.side === 'right' && styles.titleRight]}>{step.chapter.title}</Text>
         <Pressable
-          style={[styles.cta, isCurrent ? styles.ctaFilled : styles.ctaOutlined, busyChapter === step.chapter.syllabusChapterId && styles.busy]}
+          style={[
+            styles.cta,
+            isCurrent ? styles.ctaFilled : styles.ctaOutlined,
+            busyChapter !== null && (busyChapter === step.chapter.syllabusChapterId || busyChapter === step.chapter.chapterId) && styles.busy,
+          ]}
           onPress={onPress}
           disabled={busyChapter !== null}
           accessibilityRole="button"
@@ -206,7 +238,8 @@ export function ResourcesScreen({ route, navigation, embedded }: Props & { embed
       <View key={step.chapter.chapterId}>
         <Pressable
           style={styles.step}
-          onLongPress={canHide && step.chapter.syllabusChapterId ? () => setSheetStep(step) : undefined}
+          onLongPress={canHide ? () => setSheetStep(step) : undefined}
+          testID={`resources-step-${step.chapter.chapterId}`}
           delayLongPress={350}
         >
           {step.side === 'left' ? (
@@ -340,17 +373,36 @@ export function ResourcesScreen({ route, navigation, embedded }: Props & { embed
             <Text style={styles.sheetTitle} numberOfLines={2}>
               {sheetStep ? sheetStep.chapter.title : ''}
             </Text>
-            <Pressable
-              style={styles.sheetOption}
-              onPress={() => {
-                const step = sheetStep;
-                setSheetStep(null);
-                if (step) toggleHidden(step);
-              }}
-            >
-              <FontAwesome5 name={sheetStep?.chapter.hidden ? 'eye' : 'eye-slash'} size={14} color={colors.textPrimary} />
-              <Text style={styles.sheetOptionText}>{sheetStep?.chapter.hidden ? t('resources.show') : t('resources.hide')}</Text>
-            </Pressable>
+            {sheetStep && !sheetStep.chapter.hidden && subject ? (
+              <Pressable
+                style={styles.sheetOption}
+                onPress={() => {
+                  const step = sheetStep;
+                  setSheetStep(null);
+                  void toggleTeachingNow(step);
+                }}
+                accessibilityRole="button"
+                testID="resources-sheet-teaching-now"
+              >
+                <FontAwesome5 name="chalkboard-teacher" size={14} color={colors.textPrimary} />
+                <Text style={styles.sheetOptionText}>
+                  {subject.teachingNowChapterId === sheetStep.chapter.chapterId ? t('resources.teachingNowStop') : t('resources.teachingNowSet')}
+                </Text>
+              </Pressable>
+            ) : null}
+            {sheetStep?.chapter.syllabusChapterId ? (
+              <Pressable
+                style={styles.sheetOption}
+                onPress={() => {
+                  const step = sheetStep;
+                  setSheetStep(null);
+                  if (step) toggleHidden(step);
+                }}
+              >
+                <FontAwesome5 name={sheetStep.chapter.hidden ? 'eye' : 'eye-slash'} size={14} color={colors.textPrimary} />
+                <Text style={styles.sheetOptionText}>{sheetStep.chapter.hidden ? t('resources.show') : t('resources.hide')}</Text>
+              </Pressable>
+            ) : null}
             <Pressable style={styles.sheetOption} onPress={() => setSheetStep(null)}>
               <Text style={styles.sheetCancel}>{t('common.cancel')}</Text>
             </Pressable>
@@ -419,6 +471,8 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 1.1, textTransform: 'uppercase', color: colors.textMuted },
   hiddenPill: { backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 1 },
   hiddenPillText: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6 },
+  teachingPill: { backgroundColor: accent.base, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 1 },
+  teachingPillText: { fontSize: 10, fontWeight: '700', color: colors.white, textTransform: 'uppercase', letterSpacing: 0.6 },
   title: { fontSize: 25, lineHeight: 30, fontWeight: '800', color: colors.textPrimary },
   titleRight: { textAlign: 'right' },
   cta: {

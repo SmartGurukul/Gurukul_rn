@@ -1,6 +1,7 @@
 import { api, setAuthSession } from '../api/client';
 import { getCurriculumSuggestions, setSubjectCurriculum } from '../api/curriculumMapping';
-import { getSectionResources, setChapterHidden } from '../api/resources';
+import { getSectionResources, setChapterHidden, setTeachingNow } from '../api/resources';
+import { getMyTutorToday, speakTutorText } from '../api/tutor';
 import type { LoginResponse } from '../api/types';
 
 jest.mock('../api/authStorage', () => ({ setStoredSession: jest.fn(() => Promise.resolve()) }));
@@ -73,5 +74,34 @@ describe('Resource Hub API paths', () => {
   it('keeps the plain api client untouched for other calls', async () => {
     await api.get('/api/v1/subjects', 'school-1');
     expect(calls[0].method).toBe('GET');
+  });
+});
+
+describe('Class lessons and tutor voice API paths (specs/tutor-class-lessons-voice)', () => {
+  it('marks the chapter taught now with a PUT, sending null to clear', async () => {
+    await setTeachingNow('school-1', 'sec-9', 'sub-sci', 'jesc1-c02');
+    await setTeachingNow('school-1', 'sec-9', 'sub-sci', null);
+    expect(calls.map((c) => `${c.method} ${c.url.replace(/^.*\/api/, '/api')}`)).toEqual([
+      'PUT /api/v1/class-sections/sec-9/subjects/sub-sci/teaching-now',
+      'PUT /api/v1/class-sections/sec-9/subjects/sub-sci/teaching-now',
+    ]);
+    expect(calls[0].body).toEqual({ chapterId: 'jesc1-c02' });
+    expect(calls[1].body).toEqual({ chapterId: null });
+    expect(calls[0].headers).toEqual(expect.objectContaining({ 'X-School-Id': 'school-1' }));
+  });
+
+  it("reads the student's lessons in class today", async () => {
+    await getMyTutorToday('school-1');
+    expect(calls[0].method).toBe('GET');
+    expect(calls[0].url).toMatch(/\/api\/v1\/tutor\/me\/today$/);
+  });
+
+  it('asks for a reply read aloud, with the language when given', async () => {
+    await speakTutorText('school-1', 'Namaste', 'hi');
+    await speakTutorText('school-1', 'Hello');
+    expect(calls[0].method).toBe('POST');
+    expect(calls[0].url).toMatch(/\/api\/v1\/tutor\/speak$/);
+    expect(calls[0].body).toEqual({ text: 'Namaste', language: 'hi' });
+    expect(calls[1].body).toEqual({ text: 'Hello' });
   });
 });

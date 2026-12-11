@@ -3922,7 +3922,12 @@
     "noVideos": "वीडियो अभी नहीं हैं",
     "nextUp": "अगला: {{title}}",
     "play": "चलाएँ",
-    "nowPlayingShort": "चल रहा है"
+    "nowPlayingShort": "चल रहा है",
+    "teachingNowSet": "अभी यह पढ़ा रहे हैं",
+    "teachingNowStop": "पढ़ाने का निशान हटाएँ",
+    "teachingNowBadge": "अभी पढ़ाया जा रहा है",
+    "inClassNowBadge": "अभी कक्षा में",
+    "teachingNowFailed": "यह अध्याय चिह्नित नहीं हो सका। फिर कोशिश करें।"
   },
   "webDocument": {
     "loading": "लोड हो रहा है…",
@@ -3997,7 +4002,17 @@
       "handsFree": "हैंड्स-फ़्री",
       "handsFreeOn": "{{name}} के बोलने के बाद सुनना अपने आप शुरू होता है",
       "handsFreeOff": "बोलने के लिए माइक टैप करें",
-      "talkDefault": "अपने ट्यूटर से बात करें"
+      "talkDefault": "अपने ट्यूटर से बात करें",
+      "inClass": {
+        "title": "कक्षा में",
+        "today": "आज कक्षा में",
+        "recent": "हाल ही में कक्षा में",
+        "now": "अभी कक्षा में",
+        "chapter": "अध्याय {{number}}. {{title}}",
+        "start": "शुरू करें",
+        "resume": "जारी रखें",
+        "notReady": "ट्यूटर के लिए अभी तैयार नहीं"
+      }
     },
     "setup": {
       "titleFirst": "अपने ट्यूटर से मिलें",
@@ -4155,7 +4170,8 @@
       "backToChapters": "अध्यायों पर वापस जाएँ",
       "seeSessions": "मेरे सत्र देखें",
       "fromTextbook": "आपकी पाठ्यपुस्तक से",
-      "page": "पृष्ठ {{page}}"
+      "page": "पृष्ठ {{page}}",
+      "boardStep": "चरण {{current}} / {{total}}"
     },
     "sessions": {
       "title": "मेरे सत्र",

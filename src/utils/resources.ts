@@ -98,6 +98,21 @@ export function withChapterHidden<T extends { subjects: ResourceSubject[] }>(dat
   return { ...data, subjects };
 }
 
+/** The same payload with one subject's "teaching now" chapter set (or cleared with null). */
+export function withTeachingNow<T extends { subjects: ResourceSubject[] }>(
+  data: T,
+  subjectId: string,
+  chapterId: string | null,
+  since: string | null,
+): T {
+  const subjects = data.subjects.map((subject) =>
+    subject.subjectId === subjectId
+      ? { ...subject, teachingNowChapterId: chapterId, teachingNowSince: chapterId ? since : null }
+      : subject
+  );
+  return { ...data, subjects };
+}
+
 // ---------------------------------------------------------------------------------------------
 // The journey: one step per chapter, alternating sides, the current step bright and the rest quiet.
 // ---------------------------------------------------------------------------------------------
