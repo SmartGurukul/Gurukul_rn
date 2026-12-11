@@ -72,8 +72,11 @@ export function onSessionExpired(listener: (() => void) | null) {
  * treating it as a rejection. Turn it into words with getErrorMessage (src/api/errorMessage.ts).
  */
 export class NetworkError extends Error {
-  constructor(public reason: 'offline' | 'timeout') {
+  /** What the platform's fetch said (e.g. "Network request failed"), for diagnosing a failed upload. */
+  public detail?: string;
+  constructor(public reason: 'offline' | 'timeout', detail?: string) {
     super(reason === 'timeout' ? 'The server took too long to respond' : 'No internet connection');
+    this.detail = detail;
   }
 }
 
@@ -87,8 +90,8 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = DEFA
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
-  } catch {
-    throw new NetworkError(controller.signal.aborted ? 'timeout' : 'offline');
+  } catch (e) {
+    throw new NetworkError(controller.signal.aborted ? 'timeout' : 'offline', e instanceof Error ? e.message : undefined);
   } finally {
     clearTimeout(timer);
   }
