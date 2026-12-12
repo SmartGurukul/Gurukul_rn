@@ -33,7 +33,7 @@ jobs:
 
       # The web app at smartgurukul.org/app is this same code built for the browser. Building it here
       # catches a change that breaks the web bundle (e.g. a new native-only module with no web
-      # stand-in in metro.config.js). It does not publish anything: docs/app is updated by running
-      # `npm run build:web` and committing the result.
+      # stand-in in metro.config.js) before merge. Publishing is pages.yml: every merge to main
+      # builds docs/app afresh and deploys the site to GitHub Pages.
       - name: Web build
         run: npx expo export --platform web --output-dir dist/web
