@@ -1,0 +1,67 @@
+name: Publish website and web app (GitHub Pages)
+
+# smartgurukul.org is GitHub Pages serving docs/. The web app at /app used to be updated only when
+# someone ran `npm run build:web` and committed docs/app, so it fell behind the merged code. This
+# workflow publishes on every merge to main instead: it takes docs/ as committed (the website),
+# replaces docs/app with a fresh web build of the code being merged, and deploys that to Pages.
+# Nothing is committed back to the repo.
+#
+# Needs Settings -> Pages -> Build and deployment -> Source set to "GitHub Actions" (the custom
+# domain smartgurukul.org stays as configured there). Until then the deploy step fails and the old
+# branch-based site keeps serving.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer merge replaces a queued one, never a running one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the web app into docs/app
+        run: npm run build:web
+
+      - name: Check the build
+        run: |
+          test -f docs/app/index.html || { echo "::error::docs/app/index.html was not built"; exit 1; }
+          grep -q '/app/_expo/static/js/web/' docs/app/index.html || { echo "::error::docs/app/index.html does not load the /app bundle"; exit 1; }
+          test -f docs/index.html || { echo "::error::docs/index.html (the website) is missing"; exit 1; }
+          test -f docs/CNAME || { echo "::error::docs/CNAME is missing"; exit 1; }
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
