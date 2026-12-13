@@ -99,13 +99,13 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Smart Gurukul uses your microphone for video calls."
+          "microphonePermission": "Smart Gurukul uses your microphone for video calls.",
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-asset",
       "expo-secure-store",
-      "expo-video",
-      "./plugins/withNoMediaPlaybackFgs.js"
+      "expo-video"
     ],
     "extra": {
       "eas": {
