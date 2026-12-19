@@ -21,7 +21,7 @@ Key facts:
 - Getting started: free 1-month pilot. The Smart Gurukul team imports the school's student register and trains staff. Pricing is shared after a demo.
 - Not available: online fee payment, homework, SMS, group chat, hostel, library, statutory payroll (PF/ESI/TDS), full accounting (trial balance, balance sheet), automatic timetable generation, bus route planning.
 
-Last updated: 2026-10-19
+Last updated: 2026-12-19
 
 ## Pages
 
@@ -30,6 +30,7 @@ Last updated: 2026-10-19
 - [Compare](https://smartgurukul.org/compare.html): An honest comparison of Smart Gurukul and typical school management software: AI, GPS attendance and games, what's the same, and what's not included.
 - [Gamified learning](https://smartgurukul.org/gamified-learning.html): Students earn XP for coming to school and winning quizzes, keep streaks, climb weekly leagues, and play House Wars and quiz battles in the Smart Gurukul app.
 - [GPS attendance](https://smartgurukul.org/gps-attendance.html): Teachers check in by GPS from their own phone at school, checked on our server, and phones with fake GPS are refused. No biometric machine to buy or repair.
+- [Onboard your school](https://smartgurukul.org/onboard.html): Share your student and teacher list and our team sets up your whole school on Smart Gurukul - you'll get a WhatsApp when it's ready.
 - [AI question papers](https://smartgurukul.org/ai-question-paper-generator.html): Pick the class, subject, chapters, difficulty and marks, and the AI drafts a quiz or test with answers. Review it, share it as a PDF and use it in quiz battles.
 - [Parent app](https://smartgurukul.org/parent-app.html): Parents see attendance, fees and receipts, report cards, timetable and the school bus, chat with teachers and get absence and fee alerts, in Hindi or English.
 - [Report cards](https://smartgurukul.org/report-card-software.html): Teachers enter marks once, your own grading scale sets the grades, and the class teacher publishes report cards with term attendance and a PDF for families.

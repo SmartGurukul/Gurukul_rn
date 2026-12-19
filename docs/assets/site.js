@@ -50,20 +50,27 @@
   if (!form) return;
 
   var API = 'https://api.smartgurukul.org/api/v1/leads';
+  var UPLOAD_API = 'https://api.smartgurukul.org/api/v1/leads/onboarding/upload-url';
   var hi = document.documentElement.lang === 'hi';
-  // website-services.html reuses this form script, marked with data-request-type="WEBSITE_SERVICES".
+  // website-services.html reuses this form script, marked with data-request-type="WEBSITE_SERVICES";
+  // onboard.html marks it data-request-type="SCHOOL_ONBOARDING" (adds teacher count + list uploads).
   var requestType = form.getAttribute('data-request-type') || 'DEMO';
   var services = requestType === 'WEBSITE_SERVICES';
+  var onboarding = requestType === 'SCHOOL_ONBOARDING';
   var msg = {
     required: hi ? 'यह ज़रूरी है' : 'This is required',
     phone: hi ? '10 अंकों का मोबाइल नंबर डालें' : 'Enter a 10-digit Indian mobile number',
     email: hi ? 'सही ईमेल डालें' : 'Enter a valid email',
     sending: hi ? 'भेजा जा रहा है…' : 'Sending…',
     ok: hi
-      ? 'धन्यवाद! हमारी टीम 1 कार्यदिवस में आपसे संपर्क करेगी।'
-      : services
-        ? 'Thank you! Our team will call you within 1 working day to discuss your website.'
-        : 'Thank you! Our team will call you within 1 working day to set up your demo.',
+      ? (onboarding
+          ? 'धन्यवाद! आपके स्कूल की जानकारी मिल गई है। हम इसे जल्द ही Smart Gurukul पर सेट कर देंगे — तैयार होते ही आपको WhatsApp पर सूचना मिलेगी।'
+          : 'धन्यवाद! हमारी टीम 1 कार्यदिवस में आपसे संपर्क करेगी।')
+      : onboarding
+        ? "Thank you! We've received your school's details. We'll set it up on Smart Gurukul soon — you'll get a WhatsApp when it's ready."
+        : services
+          ? 'Thank you! Our team will call you within 1 working day to discuss your website.'
+          : 'Thank you! Our team will call you within 1 working day to set up your demo.',
     fail: hi
       ? 'अभी भेज नहीं पाए। कृपया कुछ मिनट बाद फिर कोशिश करें।'
       : "We couldn't send that right now. Please try again in a few minutes.",
@@ -102,6 +109,29 @@
     status.textContent = text;
   }
 
+  // Uploads one optional onboarding list (student or teacher) straight to S3 via a presigned PUT and
+  // resolves to its object key. Resolves to null on any problem (no file, not configured, blocked by
+  // CORS, network): the lead is still submitted and the team collects the list over WhatsApp, so a
+  // failed upload never blocks onboarding.
+  function uploadList(inputId) {
+    var input = form.elements[inputId];
+    var file = input && input.files && input.files[0];
+    if (!file) return Promise.resolve(null);
+    return fetch(UPLOAD_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName: file.name, contentType: file.type || 'application/octet-stream', fileSizeBytes: file.size })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var d = j && (j.data || j);
+        if (!d || !d.uploadUrl) return null;
+        return fetch(d.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file })
+          .then(function (put) { return put.ok ? d.objectKey : null; });
+      })
+      .catch(function () { return null; });
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!validate()) {
@@ -123,6 +153,9 @@
       city: val('city'),
       state: val('state'),
       studentCount: val('studentCount'),
+      teacherCount: val('teacherCount'),
+      studentListKey: null,
+      teacherListKey: null,
       services: picked.length ? picked : null,
       budget: val('budget'),
       message: val('message'),
@@ -134,7 +167,16 @@
     submit.textContent = msg.sending;
     status.className = 'form-status';
 
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    // Onboarding forms may carry a student/teacher list; upload both (best-effort) before the lead.
+    var uploads = onboarding
+      ? Promise.all([uploadList('studentList'), uploadList('teacherList')])
+      : Promise.resolve([null, null]);
+
+    uploads.then(function (keys) {
+      body.studentListKey = keys[0];
+      body.teacherListKey = keys[1];
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    })
       .then(function (res) {
         if (res.ok) {
           form.reset();
