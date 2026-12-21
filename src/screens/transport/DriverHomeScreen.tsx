@@ -100,7 +100,7 @@ export function DriverHomeScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      <ScreenHeader title={t('transport.driver.homeTitle')} subtitle={session.username} showBadge={false} />
+      <ScreenHeader title={t('transport.driver.homeTitle')} subtitle={home?.driverName || session.username} showBadge={false} />
       <ScreenContainer refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         {error && <ErrorNotice message={error} />}
         {home === null && !error && <ActivityIndicator color={colors.primary} style={styles.loading} />}
@@ -215,7 +215,7 @@ export function DriverHomeScreen({ navigation }: Props) {
         {session.ownerType === 'EMPLOYEE' && (
           <Pressable
             style={[styles.historyButton, home && styles.payslipsButton]}
-            onPress={() => navigation.navigate('SalaryHistory', { employee: { id: session.ownerId, name: session.username } })}
+            onPress={() => navigation.navigate('SalaryHistory', { employee: { id: session.ownerId, name: home?.driverName || session.username } })}
           >
             <Text style={styles.historyText}>🧾 {t('profile.myPayslips')}</Text>
           </Pressable>

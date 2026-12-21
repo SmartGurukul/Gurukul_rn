@@ -2754,6 +2754,8 @@ export interface MorningTripOption {
 }
 
 export interface DriverHome {
+  /** The signed-in driver's name (older servers don't send it). */
+  driverName?: string | null;
   buses: Bus[];
   currentTrip: BusTrip | null;
   returnableMorningTrips: MorningTripOption[];
