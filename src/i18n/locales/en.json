@@ -1980,6 +1980,9 @@
       "description": "Link using your child's registration number and your contact on file"
     }
   },
+  "credentials": {
+    "passwordTooShort": "Password must be at least {{min}} characters."
+  },
   "registration": {
     "yourLogin": "Your login",
     "usernamePassword": "Username & password",

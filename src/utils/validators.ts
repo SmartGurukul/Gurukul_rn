@@ -18,6 +18,13 @@ export function cleanPhone(value: string): string {
   return normalizePhone(value);
 }
 
+/** Shortest password an admin may set for a student or staff login (the backend enforces the same). */
+export const MIN_PASSWORD_LENGTH = 8;
+
+export function isLongEnoughPassword(value: string): boolean {
+  return value.length >= MIN_PASSWORD_LENGTH;
+}
+
 export function isValidPincode(value: string): boolean {
   return /^\d{6}$/.test(value.trim());
 }

@@ -1980,6 +1980,9 @@
       "description": "अपने बच्चे के पंजीकरण नंबर और आपके दर्ज संपर्क का उपयोग करके लिंक करें"
     }
   },
+  "credentials": {
+    "passwordTooShort": "पासवर्ड कम से कम {{min}} अक्षर का होना चाहिए।"
+  },
   "registration": {
     "yourLogin": "आपका लॉगिन",
     "usernamePassword": "उपयोगकर्ता नाम और पासवर्ड",
