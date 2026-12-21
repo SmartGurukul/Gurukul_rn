@@ -1,5 +1,9 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+// Named import: eslint-plugin-import's import/namespace rule cannot see enums that SDK 58's
+// expo-notifications build re-exports from its *.types.js files, so `Notifications.AndroidImportance`
+// fails `npm run lint` even though it exists at runtime and in the types.
+import { AndroidImportance } from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -33,15 +37,15 @@ const BRAND_VIOLET = '#7C3AED';
  * description can change (they follow the app language).
  */
 const CHANNELS = [
-  { id: 'default', key: 'general', importance: Notifications.AndroidImportance.DEFAULT },
-  { id: 'messages', key: 'messages', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'announcements', key: 'announcements', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'calls', key: 'calls', importance: Notifications.AndroidImportance.MAX },
-  { id: 'academics', key: 'academics', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'alerts', key: 'alerts', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'games', key: 'games', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'transport', key: 'transport', importance: Notifications.AndroidImportance.HIGH },
-  { id: 'payroll', key: 'payroll', importance: Notifications.AndroidImportance.HIGH },
+  { id: 'default', key: 'general', importance: AndroidImportance.DEFAULT },
+  { id: 'messages', key: 'messages', importance: AndroidImportance.HIGH },
+  { id: 'announcements', key: 'announcements', importance: AndroidImportance.HIGH },
+  { id: 'calls', key: 'calls', importance: AndroidImportance.MAX },
+  { id: 'academics', key: 'academics', importance: AndroidImportance.HIGH },
+  { id: 'alerts', key: 'alerts', importance: AndroidImportance.HIGH },
+  { id: 'games', key: 'games', importance: AndroidImportance.HIGH },
+  { id: 'transport', key: 'transport', importance: AndroidImportance.HIGH },
+  { id: 'payroll', key: 'payroll', importance: AndroidImportance.HIGH },
 ] as const;
 
 async function setUpAndroidChannels() {
@@ -245,7 +249,8 @@ export function usePushNotifications(schoolId: string | null, session: Session |
         // the staff member's payslip; BOT_ACTION_READY (a helpdesk-bot timetable proposal waiting
         // for the admin who asked) opens the helpdesk chat with its card, unless that chat is
         // already open (see isTargetShowing); AI_MISUSE_PAUSED (someone's AI help was paused) opens
-        // an admin's AI misuse log.
+        // an admin's AI misuse log; TUTOR_REMINDER (the companion's daily nudge) opens a student's
+        // companion home.
         const target = notificationTarget(data, session.role);
         if (target && !isTargetShowing(target, navigationRef.getCurrentRoute())) {
           openNotificationTarget(session.schoolId, target, navigationRef.navigate).catch(() => {});
@@ -260,12 +265,15 @@ export function usePushNotifications(schoolId: string | null, session: Session |
     const subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);
     // A tap that cold-starts the app never reaches the listener above - check for one already
     // waiting, then clear it so the same tap doesn't re-navigate every time the app is reopened.
-    Notifications.getLastNotificationResponseAsync().then((response) => {
-      if (response) {
-        handleResponse(response);
-        Notifications.clearLastNotificationResponseAsync();
-      }
-    });
+    // (No push on the web app, and these two calls throw there.)
+    if (Platform.OS !== 'web') {
+      Notifications.getLastNotificationResponseAsync().then((response) => {
+        if (response) {
+          handleResponse(response);
+          Notifications.clearLastNotificationResponseAsync();
+        }
+      });
+    }
     return () => subscription.remove();
   }, [sessionKey]);
 }

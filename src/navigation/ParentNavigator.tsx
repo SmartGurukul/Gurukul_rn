@@ -16,8 +16,13 @@ import { NewConversationScreen } from '../screens/principal/NewConversationScree
 import { NotificationsScreen } from '../screens/principal/NotificationsScreen';
 import { PushDebugScreen } from '../screens/principal/PushDebugScreen';
 import { MyTimetableScreen } from '../screens/principal/MyTimetableScreen';
+import { OverallStatusScreen } from '../screens/principal/OverallStatusScreen';
 import { ReportCardScreen } from '../screens/principal/ReportCardScreen';
 import { MyBusScreen } from '../screens/transport/MyBusScreen';
+// AI Tutor (parent)
+import { TutorParentReportScreen } from '../screens/principal/TutorParentReportScreen';
+import { TutorTranscriptScreen } from '../screens/principal/TutorTranscriptScreen';
+// end AI Tutor (parent)
 import { colors } from '../theme/colors';
 import type { PrincipalStackParamList } from '../types/principal';
 
@@ -41,6 +46,7 @@ export function ParentNavigator() {
       <Stack.Screen name="PaymentReceipt" component={PaymentReceiptScreen} />
       <Stack.Screen name="StudentFeePayments" component={StudentFeePaymentsScreen} />
       <Stack.Screen name="ReportCard" component={ReportCardScreen} />
+      <Stack.Screen name="OverallStatus" component={OverallStatusScreen} />
       <Stack.Screen name="IdCard" component={IdCardScreen} />
       <Stack.Screen name="ConversationsList" component={ConversationsListScreen} />
       <Stack.Screen name="NewConversation" component={NewConversationScreen} />
@@ -50,6 +56,10 @@ export function ParentNavigator() {
       <Stack.Screen name="PushDebug" component={PushDebugScreen} />
       <Stack.Screen name="MyTimetable" component={MyTimetableScreen} />
       <Stack.Screen name="MyBus" component={MyBusScreen} />
+      {/* AI Tutor (parent) */}
+      <Stack.Screen name="TutorParentReport" component={TutorParentReportScreen} />
+      <Stack.Screen name="TutorTranscript" component={TutorTranscriptScreen} />
+      {/* end AI Tutor (parent) */}
     </Stack.Navigator>
   );
 }

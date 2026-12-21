@@ -9,11 +9,14 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 let bodies: any[];
+let headers: any[];
 
 beforeEach(async () => {
   bodies = [];
+  headers = [];
   globalThis.fetch = jest.fn(async (_url: string, init: any) => {
     bodies.push(JSON.parse(init.body));
+    headers.push(init.headers);
     return { ok: true, status: 200, json: async () => ({ success: true }) };
   }) as any;
   clearPushRegistration();
@@ -29,6 +32,16 @@ describe('revokeSession', () => {
   it('still unbinds the phone for a session saved before refresh tokens existed', () => {
     revokeSession({ refreshToken: null, expoPushToken: 'ExponentPushToken[abc]' });
     expect(bodies).toEqual([{ expoPushToken: 'ExponentPushToken[abc]' }]);
+  });
+
+  it('hands the access token back as the bearer so the server retires it at once', () => {
+    revokeSession({ refreshToken: 'refresh-1', expoPushToken: null, accessToken: 'access-1' });
+    expect(headers[0].Authorization).toBe('Bearer access-1');
+  });
+
+  it('sends no bearer when the session had no access token', () => {
+    revokeSession({ refreshToken: 'refresh-1', expoPushToken: null });
+    expect(headers[0].Authorization).toBeUndefined();
   });
 
   it('sends nothing when there is nothing to revoke', () => {

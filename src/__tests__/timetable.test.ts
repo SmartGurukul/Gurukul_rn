@@ -7,6 +7,7 @@ import {
   cellEditMode,
   cellsToSlotRequests,
   clearCellAction,
+  currentPeriodNumber,
   dateViewSlots,
   defaultDay,
   describeClash,
@@ -133,7 +134,20 @@ describe('validatePeriodRows', () => {
   });
   it('numbers periods by position and trims labels', () => {
     expect(periodRowsToRequest([{ startTime: '8:00', endTime: '08:40', breakPeriod: true, label: ' Lunch ' }])).toEqual([
-      { periodNumber: 1, startTime: '08:00', endTime: '08:40', breakPeriod: true, label: 'Lunch' },
+      { periodNumber: 1, startTime: '08:00', endTime: '08:40', breakPeriod: true, label: 'Lunch', previousPeriodNumber: null },
+    ]);
+  });
+  it('tells the server which saved period each row was, so lessons move with a removed row', () => {
+    // Saved 1, 2 (lunch), 3; lunch removed and a new last row added.
+    const rows = [
+      { startTime: '08:00', endTime: '08:40', breakPeriod: false, label: '', savedPeriodNumber: 1 },
+      { startTime: '09:10', endTime: '09:50', breakPeriod: false, label: '', savedPeriodNumber: 3 },
+      { startTime: '09:50', endTime: '10:30', breakPeriod: false, label: '' },
+    ];
+    expect(periodRowsToRequest(rows).map((p) => [p.periodNumber, p.previousPeriodNumber])).toEqual([
+      [1, 1],
+      [2, 3],
+      [3, null],
     ]);
   });
 });
@@ -433,5 +447,20 @@ describe('date helpers', () => {
   it('gives the weekday of a date', () => {
     expect(isoDayOfWeek('2026-10-14')).toBe('WEDNESDAY');
     expect(isoDayOfWeek('2026-10-18')).toBe('SUNDAY');
+  });
+});
+
+describe('currentPeriodNumber', () => {
+  const periods = [
+    { periodNumber: 1, startTime: '08:00', endTime: '08:40', breakPeriod: false, label: null },
+    { periodNumber: 2, startTime: '08:40', endTime: '09:20', breakPeriod: false, label: null },
+  ];
+  const at = (h: number, m: number) => new Date(2026, 9, 19, h, m);
+  it('finds the period by the clock, start inclusive and end exclusive', () => {
+    expect(currentPeriodNumber(periods, at(8, 0))).toBe(1);
+    expect(currentPeriodNumber(periods, at(8, 39))).toBe(1);
+    expect(currentPeriodNumber(periods, at(8, 40))).toBe(2);
+    expect(currentPeriodNumber(periods, at(9, 20))).toBeNull();
+    expect(currentPeriodNumber(periods, at(7, 59))).toBeNull();
   });
 });

@@ -18,6 +18,6 @@ export async function endSessionOnServer({
 }): Promise<void> {
   const expoPushToken = await getLastExpoPushToken();
   if (expoPushToken) await unregisterPushToken({ expoPushToken, accessToken, schoolId });
-  revokeSession({ refreshToken, expoPushToken });
+  revokeSession({ refreshToken, expoPushToken, accessToken });
   clearPushRegistration();
 }

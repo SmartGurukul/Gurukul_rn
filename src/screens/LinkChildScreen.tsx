@@ -12,7 +12,8 @@ import LabeledInput from '../components/LabeledInput';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useSchoolId } from '../context/SchoolContext';
-import { colors, radius, softShadow, spacing } from '../theme/colors';
+import { colors, radius, spacing } from '../theme/colors';
+import { fonts } from '../theme/typography';
 import type { PrincipalStackParamList } from '../types/principal';
 import { linkChildNumber, linkedChildSummary, type LinkedChildSummary } from '../utils/linkChild';
 
@@ -174,36 +175,34 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+    borderRadius: radius.xxl,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...softShadow,
   },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: spacing.sm },
+  cardTitle: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.textPrimary, marginBottom: spacing.sm },
   cardLoading: { marginVertical: spacing.sm, alignSelf: 'flex-start' },
-  muted: { fontSize: 13.5, color: colors.textMuted, marginTop: 2 },
+  muted: { fontFamily: fonts.body, fontSize: 13.5, color: colors.textMuted, marginTop: 2 },
   childRow: {
     paddingVertical: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    borderTopColor: colors.hairline,
   },
-  childName: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  childName: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20, color: colors.textPrimary },
   form: { marginTop: spacing.sm },
-  hint: { fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginTop: -spacing.xs, marginBottom: spacing.sm },
+  hint: { fontFamily: fonts.body, fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginTop: -spacing.xs, marginBottom: spacing.sm },
   submit: {
     backgroundColor: colors.primary,
     borderRadius: radius.pill,
     paddingVertical: spacing.md,
     alignItems: 'center',
     marginTop: spacing.md,
-    ...softShadow,
   },
   disabled: { opacity: 0.5 },
-  submitText: { color: colors.white, fontWeight: '700', fontSize: 16 },
+  submitText: { color: colors.white, fontFamily: fonts.headingMedium, fontSize: 16 },
   textButton: { alignSelf: 'flex-start', paddingVertical: spacing.sm },
   textButtonCentered: { alignSelf: 'center', paddingVertical: spacing.md, marginTop: spacing.xs },
-  textButtonText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
+  textButtonText: { color: colors.primary, fontFamily: fonts.headingMedium, fontSize: 14 },
   successTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
-  successTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-  successText: { fontSize: 14.5, color: colors.textPrimary, lineHeight: 21 },
+  successTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.textPrimary },
+  successText: { fontFamily: fonts.body, fontSize: 14.5, color: colors.textPrimary, lineHeight: 21 },
 });

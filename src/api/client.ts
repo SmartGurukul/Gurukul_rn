@@ -7,6 +7,19 @@ import type { ApiResponse, LoginResponse, PagedResponse } from './types';
 // time, so changing .env needs Metro restarted with a cleared cache to take effect.
 export const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'https://api.smartgurukul.org';
 
+// A runtime override of the server, for preview bundles that must talk to a laptop's backend (the
+// AI Tutor preview, workspace specs/ai-tutor-preview). Set from the Server screen and kept in
+// AsyncStorage by src/api/serverUrl.ts; empty means BASE_URL. Never set in production bundles.
+let baseUrlOverride: string | null = null;
+
+export function setBaseUrlOverride(url: string | null) {
+  baseUrlOverride = url && url.trim() ? url.trim().replace(/\/+$/, '') : null;
+}
+
+export function getBaseUrl(): string {
+  return baseUrlOverride ?? BASE_URL;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -59,8 +72,11 @@ export function onSessionExpired(listener: (() => void) | null) {
  * treating it as a rejection. Turn it into words with getErrorMessage (src/api/errorMessage.ts).
  */
 export class NetworkError extends Error {
-  constructor(public reason: 'offline' | 'timeout') {
+  /** What the platform's fetch said (e.g. "Network request failed"), for diagnosing a failed upload. */
+  public detail?: string;
+  constructor(public reason: 'offline' | 'timeout', detail?: string) {
     super(reason === 'timeout' ? 'The server took too long to respond' : 'No internet connection');
+    this.detail = detail;
   }
 }
 
@@ -74,8 +90,8 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = DEFA
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
-  } catch {
-    throw new NetworkError(controller.signal.aborted ? 'timeout' : 'offline');
+  } catch (e) {
+    throw new NetworkError(controller.signal.aborted ? 'timeout' : 'offline', e instanceof Error ? e.message : undefined);
   } finally {
     clearTimeout(timer);
   }
@@ -177,11 +193,24 @@ export async function ensureFreshAccessToken(): Promise<void> {
  * registration so it stops getting the logged-out user's notifications. Fire and forget - logout
  * never waits on the network.
  */
-export function revokeSession({ refreshToken, expoPushToken }: { refreshToken?: string | null; expoPushToken?: string | null }) {
+export function revokeSession({
+  refreshToken,
+  expoPushToken,
+  accessToken,
+}: {
+  refreshToken?: string | null;
+  expoPushToken?: string | null;
+  /** Sent as the bearer so the server retires it too, instead of leaving it good until it expires. */
+  accessToken?: string | null;
+}) {
   if (!refreshToken && !expoPushToken) return;
   fetch(`${BASE_URL}${LOGOUT_PATH}`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
     body: JSON.stringify({ refreshToken: refreshToken ?? undefined, expoPushToken: expoPushToken ?? undefined }),
   }).catch(() => {});
 }
@@ -256,15 +285,17 @@ async function send(path: string, options: RequestOptions) {
   const resolvedBody = typeof body === 'function' ? body() : body;
   const tokenUsed = currentSession?.token ?? null;
 
+  // A FormData body (a file upload) goes as multipart; fetch sets the boundary itself, so no Content-Type here.
+  const isForm = typeof FormData !== 'undefined' && resolvedBody instanceof FormData;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (schoolId) headers['X-School-Id'] = schoolId;
-  if (resolvedBody !== undefined) headers['Content-Type'] = 'application/json';
+  if (resolvedBody !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (tokenUsed) headers['Authorization'] = `Bearer ${tokenUsed}`;
   if (extraHeaders) Object.assign(headers, extraHeaders);
 
   const response = await fetchWithTimeout(
-    `${BASE_URL}${path}`,
-    { method, headers, body: resolvedBody !== undefined ? JSON.stringify(resolvedBody) : undefined },
+    `${getBaseUrl()}${path}`,
+    { method, headers, body: isForm ? (resolvedBody as FormData) : resolvedBody !== undefined ? JSON.stringify(resolvedBody) : undefined },
     timeoutMs
   );
   syncClockOffset(response);
