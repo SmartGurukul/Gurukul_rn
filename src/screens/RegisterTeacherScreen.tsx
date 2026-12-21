@@ -1,13 +1,15 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardInset } from '../hooks/useKeyboardInset';
+
 import { registerTeacher } from '../api/registration';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import LabeledInput from '../components/LabeledInput';
-import { gradients, colors, radius, shadow, softShadow, spacing } from '../theme/colors';
+import { VioletHero } from '../components/VioletHero';
+import { colors, radius, softShadow, spacing } from '../theme/colors';
 import { getErrorMessage } from '../api/errorMessage';
 import { ErrorNotice } from '../components/ErrorNotice';
 
@@ -20,6 +22,7 @@ interface Props {
 export default function RegisterTeacherScreen({ schoolId, onBack, onSubmitted }: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
   const [inviteCode, setInviteCode] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +49,7 @@ export default function RegisterTeacherScreen({ schoolId, onBack, onSubmitted }:
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={gradients.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <VioletHero style={styles.hero}>
         <Pressable onPress={onBack} style={styles.backButton}>
           <Text style={styles.backText}>←</Text>
         </Pressable>
@@ -55,9 +58,13 @@ export default function RegisterTeacherScreen({ schoolId, onBack, onSubmitted }:
         </View>
         <Text style={styles.title}>{t('registration.teacher.title')}</Text>
         <Text style={styles.subtitle}>{t('registration.teacher.subtitle')}</Text>
-      </LinearGradient>
+      </VioletHero>
 
-      <ScrollView style={styles.form} contentContainerStyle={styles.formContent}>
+      <ScrollView
+        style={styles.form}
+        contentContainerStyle={[styles.formContent, { paddingBottom: spacing.xl + keyboardInset }]}
+        keyboardShouldPersistTaps="handled"
+      >
         <LabeledInput
           label={t('registration.teacher.inviteCode')}
           value={inviteCode}
@@ -101,7 +108,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
-    ...shadow,
   },
   backButton: {
     position: 'absolute',
@@ -110,17 +116,17 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { color: colors.white, fontSize: 18, fontWeight: '700' },
+  backText: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
   languageSwitchWrapper: {
     position: 'absolute',
     right: spacing.lg,
   },
-  title: { color: colors.white, fontSize: 20, fontWeight: '800' },
-  subtitle: { color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 4, paddingHorizontal: spacing.lg, textAlign: 'center' },
+  title: { color: colors.textPrimary, fontSize: 20, fontWeight: '800' },
+  subtitle: { color: colors.textSecondary, fontSize: 13, marginTop: 4, paddingHorizontal: spacing.lg, textAlign: 'center' },
   form: { flex: 1 },
   formContent: { padding: spacing.lg, paddingBottom: spacing.xxl },
   sectionLabel: {

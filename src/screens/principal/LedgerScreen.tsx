@@ -551,8 +551,8 @@ export function LedgerScreen({ navigation }: Props) {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <LedgerRow tx={item} t={t} onPress={() => openEntry(item)} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={empty}
-        ListFooterComponent={footer}
+        ListEmptyComponent={empty ?? undefined}
+        ListFooterComponent={footer ?? undefined}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
         contentContainerStyle={[styles.listContent, { paddingBottom: listBottom }]}

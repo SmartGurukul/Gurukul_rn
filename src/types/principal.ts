@@ -9,8 +9,12 @@ import type {
   FeeStructure,
   GeneratedQuizQuestion,
   LedgerTransaction,
+  ResourceBook,
+  ResourceChapter,
+  ResourceSubject,
   SalaryStructure,
   Student,
+  TutorSessionView,
 } from '../api/types';
 import type { InfraExpenseRequest, Vendor } from '../api/expenseTypes';
 
@@ -22,6 +26,7 @@ export type FeatureId =
   | 'payroll'
   | 'infraExpenses'
   | 'classes'
+  | 'resources'
   | 'calls'
   | 'gamification'
   | 'houses'
@@ -77,8 +82,15 @@ export type PrincipalStackParamList = {
   DriverTrip: { tripId: string };
   DriverPastTrips: undefined;
   PrincipalDashboard: undefined;
+  LearnerTabs: undefined;
   Profile: undefined;
   PushDebug: undefined;
+  // AI Tutor (parent)
+  /** A parent's (or admin's) AI Tutor report for one child; studentName shows until the report loads. */
+  TutorParentReport: { studentId: string; studentName?: string };
+  /** One tutor session read back; role-neutral, the server decides who may read it. */
+  TutorTranscript: { sessionId: string };
+  // end AI Tutor (parent)
   SwitchChild: undefined;
   ConnectGoogleAccount: undefined;
   GlobalSearch: undefined;
@@ -191,6 +203,8 @@ export type PrincipalStackParamList = {
   AiMisuseLog: { pauseId?: string } | undefined;
   AttendanceExport: undefined;
   SchoolLogoSettings: undefined;
+  /** Admin: the board (CBSE / ICSE) the school's tutor books follow. */
+  SchoolBoardSettings: undefined;
   /** `mode: 'edit'` shows only the details form (opened from Profile's Edit button). */
   IdCard: { kind: 'STUDENT' | 'EMPLOYEE'; id: string; name: string; mode?: 'edit' };
   IdCardSheets: undefined;
@@ -260,4 +274,35 @@ export type PrincipalStackParamList = {
   Substitutions: { date?: string } | undefined;
   /** Admin: the school's classrooms and labs. */
   Rooms: undefined;
+  /** Resource Hub: a section's subjects, NCERT chapters, topics and videos (inside My Class). */
+  Resources: { classSection: ClassSection };
+  /** One chapter of the journey: video, textbook and topics. Data comes by params; no refetch. */
+  Chapter: { classSection: ClassSection; subject: ResourceSubject; book: ResourceBook; chapter: ResourceChapter };
+  /** Admin: link each school subject to its NCERT subject. */
+  CurriculumMapping: undefined;
+  /** Opens a web document (an NCERT chapter PDF) in-app; iOS renders PDFs, Android opens them outside. */
+  WebDocument: { url: string; title: string };
+  // AI Tutor (student)
+  /** The companion home: the student's named tutor, check-in, streak; the entry point from the home tile. */
+  TutorHome: undefined;
+  /** The open conversation with the companion: talk, by text or voice, with no chapter picked first. */
+  TutorChat: undefined;
+  /** Hatch or rename the companion: look, name, personality. */
+  TutorCompanionSetup: { first?: boolean } | undefined;
+  /** What the companion remembers about the student, with a way to clear it. */
+  TutorMemory: undefined;
+  /** The tutor's subjects as a journey (reached from the companion home). */
+  TutorSubjects: undefined;
+  /** A subject's chapters as a journey. */
+  TutorChapterJourney: { subjectKey: string; subjectName: string };
+  /** A chapter's topics as a journey; a topic starts a focused session. */
+  TutorTopicJourney: { chapterId: string; chapterNumber: number; chapterTitle: string; subjectName: string };
+  /** The student's chapters and access state (legacy grouped list; still reachable). */
+  TutorChapters: undefined;
+  /** A live session. `session` is the view the start call returned; left out, the screen fetches it. */
+  TutorSession: { sessionId: string; session?: TutorSessionView };
+  /** The student's past sessions. */
+  TutorSessions: undefined;
+  /** This week's five-question quiz. */
+  TutorQuiz: undefined;
 };

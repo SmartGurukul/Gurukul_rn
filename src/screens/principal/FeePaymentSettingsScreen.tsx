@@ -15,6 +15,7 @@ import { colors, radius, softShadow, spacing } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
 import { paymentSettingsConfirmText } from '../../utils/feeBills';
 import { isValidBankAccount, isValidIfsc, isValidUpiId } from '../../utils/validators';
+import { ApiError } from '../../api/client';
 import { getErrorMessage } from '../../api/errorMessage';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'FeePaymentSettings'>;
@@ -77,10 +78,17 @@ export function FeePaymentSettingsScreen({ navigation }: Props) {
         bankIfsc: bankIfsc.trim().toUpperCase(),
         bankAccountHolderName: bankAccountHolderName.trim(),
         upiVpaOverride: upiVpaOverride.trim() || undefined,
+        expectedUpdatedAt: current.updatedAt,
       });
       setSchool(updated);
       showToast(t('fees.paymentSettings.saved'), 'success');
     } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.errorCode === 'SCHOOL_PROFILE_CONFLICT') {
+        // Someone saved the profile after this screen loaded: show what is saved now, never overwrite it blind.
+        showToast(t('fees.paymentSettings.conflict'), 'error');
+        load();
+        return;
+      }
       showToast(getErrorMessage(e), 'error');
     } finally {
       setSaving(false);

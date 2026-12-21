@@ -165,7 +165,7 @@ export function StudentImportScreen({ navigation }: Props) {
             )}
 
             {badRows.length > 0 && (
-              <ScrollView style={styles.problemList} nestedScrollEnabled>
+              <ScrollView keyboardShouldPersistTaps="handled" style={styles.problemList} nestedScrollEnabled>
                 {badRows.slice(0, 50).map((row) => (
                   <Text key={row.line} style={styles.previewProblem}>
                     {t('studentImport.lineProblem', { line: row.line, name: row.name || '—', problems: problemText(row) })}
@@ -179,9 +179,12 @@ export function StudentImportScreen({ navigation }: Props) {
 
         {result && (
           <View style={styles.resultCard}>
-            <Text style={styles.resultTitle}>{t('studentImport.result', { succeeded: result.response.succeeded, failed: result.response.failed })}</Text>
+            <Text style={styles.resultTitle}>
+              {t('studentImport.result', { succeeded: result.response.succeeded, skipped: result.response.skipped, failed: result.response.failed })}
+            </Text>
+            {result.response.skipped > 0 && <Text style={styles.previewHint}>{t('studentImport.skippedHint')}</Text>}
             {result.response.results
-              .filter((r) => !r.success)
+              .filter((r) => !r.success && !r.skipped)
               .slice(0, 50)
               .map((r) => (
                 <Text key={r.index} style={styles.previewProblem}>

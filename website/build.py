@@ -224,15 +224,17 @@ NAV = [
     ("school-fee-management.html", "Fees", "फ़ीस"),
     ("school-timetable-app.html", "Timetable", "टाइमटेबल"),
     ("parent-app.html", "Parent App", "पैरेंट ऐप"),
+    ("resources.html", "Lessons", "वीडियो पाठ"),
     ("compare.html", "Compare", "तुलना"),
 ]
-# Hidden from the header between 981 and 1199 px, where seven links don't fit next to the logo, the
-# language switch and the demo button (site.css .nav-wide). Still in the footer and the mobile menu.
-NAV_WIDE_ONLY = {"gamified-learning.html"}
+# Hidden from the header between 981 and 1199 px, where the full set of links doesn't fit next to the
+# logo, the language switch and the demo button (site.css .nav-wide). Still in the footer and mobile menu.
+NAV_WIDE_ONLY = {"gamified-learning.html", "resources.html"}
 FOOTER_PRODUCT = [
     ("ai-for-schools.html", "AI for schools", "स्कूलों के लिए AI"),
     ("ai-question-paper-generator.html", "AI question papers", "AI से प्रश्न पत्र"),
     ("gamified-learning.html", "Gamified learning", "गेमिफ़ाइड लर्निंग"),
+    ("resources.html", "Video lessons", "वीडियो पाठ"),
     ("gps-attendance.html", "GPS attendance", "GPS हाज़िरी"),
     ("school-timetable-app.html", "Timetable &amp; substitutions", "टाइमटेबल और सब्स्टीट्यूट"),
     ("school-fee-management.html", "Fee management", "फ़ीस और पेरोल"),
@@ -337,6 +339,7 @@ def header(meta):
     <ul class="nav-links">{''.join(links)}</ul>
     <div class="nav-cta">
       {lang_link}
+      <a class="nav-signin" href="{rel(p, 'app/')}">{'साइन इन' if hi else 'Sign in'}</a>
       <a class="btn btn-primary btn-sm" href="{demo}">{cta}</a>
     </div>
   </div>
@@ -373,6 +376,7 @@ def footer(meta):
           <li><a href="{rel(p, home + '#faq')}">{'सवाल-जवाब' if hi else 'FAQ'}</a></li>
           <li>{other_lang}</li>
           <li><a href="{r('onboarding-toolkit.html')}"{' lang="en"' if hi else ''}>School onboarding toolkit</a></li>
+          <li><a href="{r('demo-videos.html')}">{'डेमो वीडियो' if hi else 'Demo videos'}</a></li>
         </ul>
       </div>
       <div>
@@ -380,6 +384,8 @@ def footer(meta):
         <ul>
           <li><a href="{INSTAGRAM}" rel="noopener" target="_blank">Instagram @smartgurukul.app</a></li>
           <li><a href="{rel(p, home + '#demo')}">{'मुफ़्त डेमो बुक करें' if hi else 'Book a free demo'}</a></li>
+          <li><a href="{rel(p, 'app/')}">{'ब्राउज़र में ऐप खोलें' if hi else 'Open the app in your browser'}</a></li>
+          <li><a href="{rel(p, 'suite/')}">{'स्कूल सुइट (मेल, कैलेंडर, ड्राइव)' if hi else 'School Suite (mail, calendar, drive)'}</a></li>
           <li><a href="{r('privacy.html')}">{'प्राइवेसी पॉलिसी' if hi else 'Privacy policy'}</a></li>
         </ul>
       </div>

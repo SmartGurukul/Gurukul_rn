@@ -99,7 +99,7 @@
         "description": "Share a ready message on WhatsApp or your parent groups."
       }
     },
-    "parentsMessage": "Namaste! {{school}} is now on the Smart Gurukul app. Install it, choose \"Find my school\", search {{school}}, and sign in with the mobile number you gave the school — you'll get a code on WhatsApp. You'll see your child's attendance, fees and report cards there. Android: https://play.google.com/store/apps/details?id=org.smartgurukul.app"
+    "parentsMessage": "Namaste! {{school}} is now on the Smart Gurukul app. Install it, choose \"Find my school\", search {{school}}, and sign in with the mobile number you gave the school — you'll get a code on WhatsApp. You'll see your child's attendance, fees and report cards there. Android: https://play.google.com/store/apps/details?id=com.gurukul.rn"
   },
   "classSetup": {
     "title": "Classes and sections",
@@ -156,7 +156,8 @@
     "importing": "Importing…",
     "imported_one": "{{count}} student imported",
     "imported_other": "{{count}} students imported",
-    "result": "Imported {{succeeded}} · failed {{failed}}",
+    "result": "Imported {{succeeded}} · already enrolled {{skipped}} · failed {{failed}}",
+    "skippedHint": "Rows already on the register (same parent mobile and name) are never added twice, so the same list can be imported again after fixing a few lines.",
     "done": "Done"
   },
   "teacherSetup": {
@@ -218,6 +219,10 @@
         "title": "Classes",
         "description": "Sections, subjects, assessments, and attendance"
       },
+      "resources": {
+        "title": "Resources",
+        "description": "Chapter videos and notes for your class"
+      },
       "myClassSection": {
         "title": "My Class Section",
         "description": "Attendance and assessments for your homeroom class"
@@ -253,6 +258,10 @@
       "academicTerms": {
         "title": "Terms",
         "description": "The school's terms and dates, for assessments and report cards"
+      },
+      "schoolBoard": {
+        "title": "Board",
+        "description": "CBSE or ICSE: the books the AI Tutor and Resources follow"
       },
       "markMyAttendance": {
         "title": "Mark My Attendance",
@@ -379,7 +388,32 @@
       "needed_one": "{{count}} period needs a substitute today",
       "needed_other": "{{count}} periods need a substitute today",
       "arrange": "Arrange substitutions"
-    }
+    },
+    "today": {
+      "students": "students",
+      "staffAndVendors": "{{staff}} staff · {{vendors}} vendors",
+      "staffIn": "Staff in",
+      "staffAway_one": "{{count}} away",
+      "staffAway_other": "{{count}} away",
+      "collected": "Collected today",
+      "collectedHint": "cash + bank",
+      "cover": "Cover",
+      "actNow": "Act now",
+      "allCovered": "all covered"
+    },
+    "tabs": {
+      "home": "Home",
+      "classes": "Classes",
+      "fees": "Fees",
+      "people": "People",
+      "askAi": "Ask AI",
+      "timetable": "Timetable",
+      "students": "Students",
+      "messages": "Messages"
+    },
+    "needsYou": "Needs you",
+    "allTools": "All tools",
+    "classLabel": "Class {{class}}"
   },
   "academicHelper": {
     "title": "Academic Helper",
@@ -671,7 +705,16 @@
       "bankAccount": "Bank account",
       "contactPhone": "Contact phone",
       "salaryHistory": "Salary history",
-      "timetable": "Timetable"
+      "timetable": "Timetable",
+      "role": "App role",
+      "roleAdmin": "Admin",
+      "roleTeacher": "Teacher",
+      "roleNone": "No login yet",
+      "makeAdmin": "Make admin",
+      "makeTeacher": "Make teacher",
+      "makeAdminConfirm": "Make {{name}} an admin? They will get full access to the whole school in the app: students, fees, payroll, settings.",
+      "makeTeacherConfirm": "Make {{name}} a teacher again? They will lose admin access and keep their own classes.",
+      "roleUpdated": "Role updated. {{name}} signs in with their mobile number."
     },
     "form": {
       "titleEdit": "Edit employee",
@@ -804,7 +847,12 @@
       "ledger": {
         "title": "Ledger & day book",
         "description": "Money in and out, day book, cash vs bank"
-      }
+      },
+      "subtitle": "Collections and settings",
+      "today": "Today",
+      "thisMonth": "This month",
+      "entries": "Entries",
+      "entriesHint": "this month"
     },
     "categories": {
       "title": "Fee Categories",
@@ -969,6 +1017,7 @@
       "title": "Payment Settings",
       "hint": "Your school's bank account and UPI ID for fees. Families can't pay fees in the app yet; these details are kept for your records until they can.",
       "saved": "Payment settings saved.",
+      "conflict": "Someone changed the school profile after you opened this screen. It has been reloaded; check the details and save again.",
       "errors": {
         "bankAccountNumber": "Enter a valid bank account number (9-18 digits).",
         "bankIfsc": "Enter a valid IFSC code, e.g. SBIN0001234.",
@@ -1845,11 +1894,27 @@
       "feedbackDate": "Select a date."
     }
   },
+  "phoneLogin": {
+    "title": "Sign in",
+    "subtitle": "Enter the phone number your school has on file",
+    "continue": "Continue",
+    "checking": "Checking…",
+    "notRegistered": "This number isn't registered with any school yet. Ask your school to add it to your record."
+  },
   "welcome": {
     "title": "Smart Gurukul",
-    "subtitle": "School management, made simple",
+    "subtitle": "Sign in to your school",
+    "tagline": "Your whole school,\nconnected.",
+    "lead": "Attendance, fees, timetable and messages in one app for principals, teachers and parents.",
     "findSchool": "Find my school",
-    "registerSchool": "Register a new school (2 minutes)"
+    "newHere": "New here?",
+    "registerSchool": "Register your school",
+    "registerTime": "2 minutes",
+    "blocks": {
+      "attendance": "Attendance",
+      "fees": "Fees",
+      "timetable": "Timetable"
+    }
   },
   "auth": {
     "sessionExpired": "Your session expired, please log in again.",
@@ -1929,7 +1994,10 @@
       "title": "Student registration",
       "subtitle": "Enter your registration number to link your account",
       "registrationNumber": "Registration number",
-      "registrationNumberPlaceholder": "e.g. as given by your school"
+      "registrationNumberPlaceholder": "e.g. as given by your school",
+      "parentContact": "Parent's mobile number",
+      "parentContactPlaceholder": "10-digit number on the school record",
+      "parentContactHint": "The parent or guardian mobile number on your admission record. If the school has none on file, ask for an invite code instead."
     },
     "parent": {
       "title": "Parent registration",
@@ -1945,11 +2013,10 @@
       "backToSignIn": "Back to sign in"
     }
   },
-  "schoolSearch": {
-    "title": "Find your school",
-    "searchByName": "Search by name",
-    "placeholder": "e.g. Gurukul",
-    "empty": "No schools found."
+  "schoolPick": {
+    "title": "Choose your school",
+    "registeredWith_one": "{{phone}} is registered with {{count}} school",
+    "registeredWith_other": "{{phone}} is registered with {{count}} schools"
   },
   "parentHome": {
     "title": "My Children",
@@ -1974,6 +2041,110 @@
         "QUIZ": "Quiz",
         "TEST": "Test",
         "EXAM": "Exam"
+      }
+    },
+    "today": {
+      "attendance": "Today",
+      "notMarked": "Not marked yet",
+      "status": {
+        "PRESENT": "Present",
+        "ABSENT": "Absent",
+        "LATE": "Late",
+        "HALF_DAY": "Half day"
+      },
+      "feesDue": "Fees due",
+      "by": "by {{date}}",
+      "allPaid": "all paid",
+      "class": "Class",
+      "roll": "Roll {{roll}}"
+    }
+  },
+  "tutorParent": {
+    "_comment": "AI Tutor (parent)",
+    "tile": "AI Tutor",
+    "title": "AI Tutor report",
+    "none": "Nothing yet",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "totals": "{{sessions}} sessions and {{minutes}} minutes in all",
+    "hero": {
+      "sessions": "Sessions",
+      "minutes": "Minutes",
+      "quiz": "Quiz",
+      "thisWeek": "this week",
+      "noQuiz": "no quiz yet"
+    },
+    "access": {
+      "active": "AI Tutor active",
+      "sessionsLeft_one": "{{count}} session left",
+      "sessionsLeft_other": "{{count}} sessions left",
+      "until": "until {{date}}",
+      "inactive": "Not active: ask the school to switch it on"
+    },
+    "empty": {
+      "title": "No sessions yet",
+      "text": "The first report appears after the first session."
+    },
+    "thisWeek": {
+      "title": "This week"
+    },
+    "strengths": "Strengths",
+    "gaps": "Needs work",
+    "nextUp": "Next up",
+    "mastery": {
+      "none": "Not tried yet",
+      "low": "Needs work",
+      "mid": "Getting there",
+      "high": "Strong"
+    },
+    "quizTrend": {
+      "title": "Weekly quiz"
+    },
+    "chapters": {
+      "title": "Chapters",
+      "chapterTitle": "Ch {{number}}: {{title}}",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions",
+      "noTopics": "No topics studied yet",
+      "lastSeen": "last seen {{date}}",
+      "points": "{{mastered}} of {{total}} points mastered"
+    },
+    "misconceptions": {
+      "title": "Misconceptions found and fixed",
+      "hint": "Ideas the tutor noticed were mixed up, and whether they have been cleared up since.",
+      "resolved": "Fixed",
+      "open": "Still working on it"
+    },
+    "sessions": {
+      "title": "Recent sessions",
+      "empty": "No sessions yet",
+      "abandoned": "ended early",
+      "forYou": "For you"
+    },
+    "about": {
+      "title": "About {{name}}"
+    },
+    "stage": {
+      "RECAP": "Recap",
+      "TEACH": "Teach",
+      "PRACTICE": "Practice",
+      "CLOSE": "Wrap-up"
+    },
+    "transcript": {
+      "title": "Session",
+      "chapter": "Ch {{number}}: {{title}}",
+      "summary": "Summary",
+      "parentNote": "Note for parents",
+      "flagged": "This session was flagged for a teacher's review",
+      "turns_one": "{{count}} turn",
+      "turns_other": "{{count}} turns",
+      "xp": "{{xp}} XP",
+      "empty": "No messages in this session.",
+      "status": {
+        "PLANNED": "Planned",
+        "ACTIVE": "In progress",
+        "CLOSED": "Completed",
+        "ABANDONED": "Ended early"
       }
     }
   },
@@ -2206,7 +2377,9 @@
       "sectionTitle": "Class Timetable",
       "emptyTeacher": "No periods are assigned to you yet.",
       "emptySection": "This class has no timetable yet.",
-      "nothingToday": "No periods on this day."
+      "nothingToday": "No periods on this day.",
+      "summary": "{{periods}} periods",
+      "summaryWithChanges": "{{periods}} periods · {{changes}} changes today"
     },
     "editor": {
       "title": "Timetables",
@@ -2377,9 +2550,12 @@
       "noOtherSubjectTeacherFree": "No other {{subject}} teacher is free in this period - keep the current substitute, or undo the cover.",
       "suggestedFallback": "Suggested: {{name}} - no {{subject}} teacher is free",
       "noTeacherFree": "Nobody is free in this period",
-      "fallbackChip": "Not a {{subject}} teacher",
-      "fallbackPickerHint": "No {{subject}} teacher is free in this period. These teachers are free."
+      "fallbackChip": "Doesn't teach {{subject}}",
+      "fallbackPickerHint": "No {{subject}} teacher is free in this period. These teachers are free.",
+      "summary_one": "{{away}} away · {{count}} period still uncovered",
+      "summary_other": "{{away}} away · {{count}} periods still uncovered"
     },
+    "now": "Now",
     "week": {
       "open": "Week view",
       "title": "Week at a glance",
@@ -2496,6 +2672,22 @@
     "confirmMessage": "Unpublish \"{{term}}\" for {{className}}? Students and parents won't see these report cards until you publish again. They aren't notified now, and they will be notified when you publish again. Marks entry unlocks.",
     "done": "\"{{term}}\" report cards unpublished",
     "adminOnly": "Only an admin can unpublish report cards."
+  },
+  "schoolBoard": {
+    "title": "Board",
+    "intro": "The board your school follows. The AI Tutor and the Resource Hub show every student this board's books.",
+    "saved": "Board set to {{board}}",
+    "conflict": "Someone changed the school profile after you opened this screen. It has been reloaded; choose the board and save again.",
+    "options": {
+      "CBSE": {
+        "title": "CBSE",
+        "hint": "NCERT textbooks"
+      },
+      "ICSE": {
+        "title": "ICSE",
+        "hint": "ICSE board textbooks"
+      }
+    }
   },
   "schoolLogo": {
     "title": "School Logo",
@@ -2655,7 +2847,9 @@
     "permissionTitle": "Permission needed",
     "photoPermission": "Allow photo library access to attach an image.",
     "fileTooLarge": "That file is too large - attachments are limited to 10 MB.",
-    "attachment": "Attachment"
+    "attachment": "Attachment",
+    "sending": "Sending…",
+    "notSentTapToRetry": "Not sent. Tap to retry."
   },
   "newConversation": {
     "classTeacherOf": "Class teacher {{section}}",
@@ -3130,6 +3324,11 @@
     "quizResults": {
       "title": "Quiz results",
       "description": "How students did in Practice, Arena and Battle"
+    },
+    "resources": {
+      "title": "Resources",
+      "description": "NCERT chapters, topics, videos and the textbook for this section",
+      "descriptionStudent": "Chapters, topics, videos and your textbook"
     }
   },
   "quizInsights": {
@@ -3700,5 +3899,336 @@
     "axisPoints": "Points vs class",
     "axisTerm": "Term",
     "axisSubject": "Subject"
+  },
+  "resources": {
+    "title": "Resources",
+    "offline": "You're offline. Showing the last saved list; videos and textbooks need a connection.",
+    "empty": "No subjects are set up for this class yet.",
+    "noChapters": "No chapters for this subject yet.",
+    "unmapped": "No NCERT subject linked yet",
+    "unmappedHint": "Chapters, topics and videos appear once an admin links this subject to its NCERT subject.",
+    "linkSubject": "Link NCERT subject",
+    "teacher": "Teacher: {{name}}",
+    "topicCount": "{{count}} topics",
+    "hiddenBadge": "Hidden",
+    "textbook": "Textbook",
+    "hide": "Hide",
+    "show": "Show",
+    "noTopics": "No topic list for this chapter yet.",
+    "hideFailed": "Could not change this chapter. Try again.",
+    "openFailed": "Could not open the textbook on this phone.",
+    "startLearning": "Start learning",
+    "continue": "Continue",
+    "chapterLabel": "Chapter {{n}}",
+    "minutes": "{{count}} min",
+    "sourceNcert": "Source: NCERT",
+    "topics": "Topics",
+    "overview": "Chapter overview",
+    "nowPlaying": "Now playing: {{title}}",
+    "noVideoYet": "No video yet",
+    "noVideoTopic": "No video for this topic yet",
+    "openTextbook": "Open textbook",
+    "noVideos": "No videos yet",
+    "nextUp": "Next: {{title}}",
+    "play": "Play",
+    "nowPlayingShort": "Now playing",
+    "teachingNowSet": "Teaching this now",
+    "teachingNowStop": "Stop marking as teaching",
+    "teachingNowBadge": "Teaching now",
+    "inClassNowBadge": "In class now",
+    "teachingNowFailed": "Could not mark this chapter. Try again."
+  },
+  "webDocument": {
+    "loading": "Loading…",
+    "failed": "This document could not be opened here.",
+    "openInBrowser": "Open in browser"
+  },
+  "curriculumMapping": {
+    "title": "Link NCERT subjects",
+    "subtitle": "One NCERT subject per school subject",
+    "intro": "Pick the NCERT subject for each of your subjects. Chapters, topics and videos then appear in Resources for every class.",
+    "ncertSubject": "NCERT subject",
+    "notNcert": "Not an NCERT subject",
+    "suggested": "Suggested: {{name}}",
+    "noSuggestion": "No suggestion. Pick one below.",
+    "current": "Linked to {{name}}",
+    "linked": "Linked. {{count}} chapters added to the class lists.",
+    "unlinked": "Unlinked.",
+    "empty": "No subjects yet. Add subjects first."
+  },
+  "publicLogin": {
+    "continueAsStudent": "Continue as a student",
+    "title": "Start learning",
+    "subtitle": "No school needed - pick your class and learn with students across India.",
+    "nameLabel": "Your name",
+    "classPrompt": "Which class are you in?",
+    "sendCode": "Send code",
+    "sending": "Sending...",
+    "verify": "Start learning",
+    "verifying": "Verifying...",
+    "otpLabel": "Enter the code",
+    "codeSentTo": "We sent a code to {{phone}}",
+    "editDetails": "Edit details",
+    "changeClass": "Change class",
+    "changeClassSubtitle": "Switch the class you're learning in",
+    "classChanged": "You're now in Class {{class}}",
+    "learnerTag": "Learner"
+  },
+  "learner": {
+    "tabs": {
+      "aiTutor": "AI Tutor",
+      "resources": "Resources",
+      "gameHub": "Game Hub"
+    },
+    "profile": "Profile",
+    "noClass": "No class is linked to your account yet."
+  },
+  "tutor": {
+    "title": "AI Tutor",
+    "companion": {
+      "friend": "there",
+      "greetingNew": "Hi {{name}}! Let's start {{focusTopic}}.",
+      "greetingReturning": "Hi {{name}} — last time we worked on {{lastTopic}}. Ready for {{focusTopic}}?",
+      "tapToSpeak": "Tap to speak",
+      "switchToText": "Switch to text",
+      "switchToCompanion": "Switch to tutor",
+      "voiceOffUseText": "Voice isn't available right now — switch to text to keep going."
+    },
+    "home": {
+      "unnamed": "Your tutor",
+      "subtitle": "Your own tutor",
+      "edit": "Change name or look",
+      "hatch": "Meet your tutor",
+      "talk": "Talk to {{name}}",
+      "resume": "Continue with {{name}}",
+      "pickChapter": "Pick a chapter from Subjects to start.",
+      "streak_one": "{{count}} day streak",
+      "streak_other": "{{count}} day streak",
+      "thisWeek_one": "{{count}} session this week",
+      "thisWeek_other": "{{count}} sessions this week",
+      "subjects": "Subjects",
+      "memory": "What {{name}} remembers",
+      "handsFree": "Hands-free",
+      "handsFreeOn": "Listening starts by itself after {{name}} speaks",
+      "handsFreeOff": "Tap the mic to speak",
+      "talkDefault": "Talk to your tutor",
+      "inClass": {
+        "title": "In class",
+        "today": "In class today",
+        "recent": "Recently in class",
+        "now": "In class now",
+        "chapter": "Ch {{number}}. {{title}}",
+        "start": "Start",
+        "resume": "Continue",
+        "notReady": "Not ready for the tutor yet"
+      }
+    },
+    "setup": {
+      "titleFirst": "Meet your tutor",
+      "titleEdit": "Your tutor",
+      "look": "Pick a look",
+      "name": "Give it a name",
+      "namePlaceholder": "A name, up to 24 letters",
+      "personality": "How should it talk?",
+      "hatch": "Let's go!",
+      "hatched": "{{name}} is ready!",
+      "saved": "Saved",
+      "looks": {
+        "VIOLET": "Violet",
+        "TEAL": "Teal",
+        "CORAL": "Coral",
+        "SUNNY": "Sunny"
+      },
+      "personalities": {
+        "CHEERFUL": {
+          "title": "Cheerful",
+          "text": "Upbeat, quick to celebrate small wins."
+        },
+        "CALM": {
+          "title": "Calm",
+          "text": "Steady and unhurried, reassuring when it gets hard."
+        },
+        "FUNNY": {
+          "title": "Funny",
+          "text": "A light joke or a fun comparison now and then."
+        }
+      }
+    },
+    "memory": {
+      "title": "What {{name}} remembers",
+      "intro": "{{name}} keeps short notes on how you learn, so each session starts where you are.",
+      "meta_one": "From {{count}} session · updated {{date}}",
+      "meta_other": "From {{count}} sessions · updated {{date}}",
+      "note": "Your mastery and past sessions are your progress and stay. Clearing only forgets these notes.",
+      "clear": "Clear what it remembers",
+      "clearTitle": "Clear memory?",
+      "clearMessage": "{{name}} will forget its notes about how you learn. Your progress stays.",
+      "clearConfirm": "Clear",
+      "cleared": "Cleared",
+      "empty": "{{name}} has no notes yet. Finish a session and they appear here."
+    },
+    "subjects": {
+      "title": "Choose a subject",
+      "chapterCount": "{{count}} chapters"
+    },
+    "journey": {
+      "chapterEyebrow": "Chapter {{number}} · {{count}} topics",
+      "topicEyebrow": "Topic {{number}}",
+      "topicLabel": "Topic",
+      "start": "Start",
+      "continue": "Continue",
+      "review": "Review",
+      "noTopics": "No topics yet for this chapter."
+    },
+    "tile": {
+      "title": "AI Tutor",
+      "description": "Learn a chapter with your own tutor",
+      "premium": "Premium"
+    },
+    "access": {
+      "premium": "Premium",
+      "lockedTitle": "The AI Tutor is a premium feature",
+      "noEntitlement": "Ask your school to switch on the AI Tutor for you.",
+      "noSessionsLeft": "You have used all your sessions. Ask your school for more.",
+      "notActive": "Your AI Tutor access is not active right now. Ask your school about it.",
+      "notAvailable": "The AI Tutor is not available at your school yet.",
+      "generic": "Ask your school to switch on the AI Tutor for you."
+    },
+    "chapters": {
+      "grade": "Class {{grade}}",
+      "sessionsLeft": "Sessions left",
+      "unlimited": "Unlimited",
+      "continueSession": "Continue session",
+      "weeklyQuiz": "This week's quiz",
+      "empty": "No chapters for your class yet.",
+      "mastery": "{{percent}}%",
+      "notStarted": "Not started yet",
+      "notReady": "Not ready yet",
+      "pickMode": "How do you want to learn today?"
+    },
+    "board": {
+      "CBSE": "CBSE",
+      "ICSE": "ICSE",
+      "CBSEHint": "NCERT textbooks",
+      "ICSEHint": "ICSE board textbooks",
+      "label": "Board: {{board}}",
+      "pickTitle": "Which board are you in?",
+      "pickHint": "The tutor teaches from that board's books.",
+      "changed": "You're now learning the {{board}} books"
+    },
+    "map": {
+      "show": "Show points",
+      "retry": "Couldn't load the points. Tap to try again",
+      "mastery": "{{percent}}% mastered",
+      "misconceptions": "Mix-ups seen: {{list}}",
+      "chipLabel": "{{title}}: {{state}}"
+    },
+    "diagnostic": {
+      "title": "Quick check",
+      "intro": "Answer these first so your tutor knows where to start.",
+      "progress": "{{current}} of {{total}}",
+      "question": "Question {{number}}",
+      "submit": "Submit",
+      "skip": "Skip for now",
+      "score": "Quick check: {{correct}} of {{total}} right",
+      "correct": "Correct",
+      "wrong": "Not quite, your tutor will go over this"
+    },
+    "hint": {
+      "level": "Hint {{level}} of {{total}}",
+      "answer": "Answer",
+      "justTellMe": "Just tell me"
+    },
+    "mode": {
+      "text": "Text",
+      "textHint": "Type your answers",
+      "voice": "Voice",
+      "voiceHint": "Speak, and hear the tutor"
+    },
+    "stage": {
+      "recap": "Recap",
+      "teach": "Teach",
+      "practice": "Practice",
+      "close": "Close"
+    },
+    "status": {
+      "planned": "Planned",
+      "active": "In progress",
+      "closed": "Finished",
+      "abandoned": "Left early"
+    },
+    "session": {
+      "placeholder": "Type your answer…",
+      "send": "Send",
+      "thinking": "Your tutor is thinking…",
+      "speak": "Speak your answer",
+      "speakerOn": "Read replies aloud",
+      "speakerOff": "Stop reading aloud",
+      "recording": "Listening… {{seconds}}s",
+      "stop": "Stop",
+      "nothingHeard": "We couldn't hear anything. Try again, a little closer to the mic.",
+      "voiceUploadFailed": "Your recording didn't reach the server ({{reason}}). Tap the mic to try again, or switch to text.",
+      "voiceUnavailable": "Voice input isn't available right now. Type your answer instead.",
+      "micDenied": "Allow the microphone in your phone's settings to speak your answers.",
+      "end": "End session",
+      "endTitle": "End this session?",
+      "endMessage": "Your tutor will wrap up and save what you learned.",
+      "endConfirm": "End",
+      "endedTitle": "Session complete",
+      "xp": "+{{xp}} XP",
+      "backToChapters": "Back to chapters",
+      "seeSessions": "See my sessions",
+      "fromTextbook": "From your textbook",
+      "page": "Page {{page}}",
+      "boardStep": "Step {{current}} of {{total}}"
+    },
+    "sessions": {
+      "title": "My sessions",
+      "empty": "No sessions yet. Pick a chapter to start your first one.",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min"
+    },
+    "quiz": {
+      "title": "This week's quiz",
+      "none": "No quiz this week yet. Finish a session first.",
+      "progress": "Question {{current}} of {{total}}",
+      "previous": "Previous",
+      "next": "Next",
+      "submit": "Submit answers",
+      "yourScore": "Your score",
+      "score": "{{score}} / {{total}}",
+      "alreadyAnswered": "You have already taken this week's quiz. A new one comes next week.",
+      "masteryUpdated": "Your chapter progress has been updated."
+    },
+    "server": {
+      "link": "Server",
+      "title": "Server",
+      "subtitle": "Preview builds only",
+      "current": "Connected to",
+      "usingDefault": "The default server",
+      "usingOverride": "A custom server for this preview",
+      "urlLabel": "Server address",
+      "help": "Enter the backend as http://<laptop-ip>:8080 or https://host. Leave it empty and tap Save, or use the default, to go back to the production server.",
+      "saved": "Saved. Requests now go to this server.",
+      "useDefault": "Use default"
+    },
+    "chat": {
+      "placeholder": "Say anything to {{name}}…",
+      "send": "Send",
+      "speak": "Speak to {{name}}",
+      "stopListening": "Stop listening and send",
+      "stopSpeaking": "Stop speaking",
+      "loadEarlier": "Load earlier messages",
+      "typing": "{{name}} is typing…",
+      "from": "From: {{book}} · {{chapter}}",
+      "study": "Study {{chapter}} with {{name}}",
+      "handsFreeTurnOn": "Turn hands-free on: {{name}} speaks, then listens for you",
+      "handsFreeTurnOff": "Turn hands-free off",
+      "statusIdle": "Here with you",
+      "statusListening": "Listening… {{seconds}}s",
+      "statusThinking": "Thinking…",
+      "statusSpeaking": "Speaking…",
+      "empty": "Say hi to {{name}}!"
+    }
   }
 }

@@ -64,6 +64,7 @@ export function MyFeesScreen({ navigation }: Props) {
         {loading && <ActivityIndicator color={colors.primary} style={styles.loading} />}
 
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={assessments}
           keyExtractor={(item) => item.id}
@@ -71,7 +72,7 @@ export function MyFeesScreen({ navigation }: Props) {
           ListEmptyComponent={
             !loading ? (
               <Text style={styles.empty}>{error ? t('myFees.loadError') : t('myFees.empty')}</Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => {
             const dueNote = billDueNote(item, t);

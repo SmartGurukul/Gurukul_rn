@@ -1,5 +1,10 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { useAuth } from '../context/AuthContext';
+import { useSchoolId } from '../context/SchoolContext';
+import { isPublicSchool } from '../config/publicSchool';
+import { LearnerTabs } from './LearnerTabs';
+
 import { AdmissionDetailScreen } from '../screens/principal/AdmissionDetailScreen';
 import { AdmissionsListScreen } from '../screens/principal/AdmissionsListScreen';
 import { NewAdmissionScreen } from '../screens/principal/NewAdmissionScreen';
@@ -60,6 +65,19 @@ import { ScheduleCallScreen } from '../screens/principal/ScheduleCallScreen';
 import { ScheduledCallsScreen } from '../screens/principal/ScheduledCallsScreen';
 import { VideoCallHubScreen } from '../screens/principal/VideoCallHubScreen';
 import { AcademicHelperScreen } from '../screens/principal/AcademicHelperScreen';
+// AI Tutor (student)
+import { TutorChapterJourneyScreen } from '../screens/principal/TutorChapterJourneyScreen';
+import { TutorChaptersScreen } from '../screens/principal/TutorChaptersScreen';
+import { TutorChatScreen } from '../screens/principal/TutorChatScreen';
+import { TutorCompanionSetupScreen } from '../screens/principal/TutorCompanionSetupScreen';
+import { TutorHomeScreen } from '../screens/principal/TutorHomeScreen';
+import { TutorMemoryScreen } from '../screens/principal/TutorMemoryScreen';
+import { TutorSubjectsScreen } from '../screens/principal/TutorSubjectsScreen';
+import { TutorTopicJourneyScreen } from '../screens/principal/TutorTopicJourneyScreen';
+import { TutorQuizScreen } from '../screens/principal/TutorQuizScreen';
+import { TutorSessionScreen } from '../screens/principal/TutorSessionScreen';
+import { TutorSessionsScreen } from '../screens/principal/TutorSessionsScreen';
+import { TutorTranscriptScreen } from '../screens/principal/TutorTranscriptScreen';
 import { EmployeeDetailScreen } from '../screens/principal/EmployeeDetailScreen';
 import { EmployeeFormScreen } from '../screens/principal/EmployeeFormScreen';
 import { EmployeesListScreen } from '../screens/principal/EmployeesListScreen';
@@ -111,6 +129,10 @@ import { SectionAssessmentsListScreen } from '../screens/principal/SectionAssess
 import { SectionDetailScreen } from '../screens/principal/SectionDetailScreen';
 import { SectionStudentsListScreen } from '../screens/principal/SectionStudentsListScreen';
 import { SectionSubjectsListScreen } from '../screens/principal/SectionSubjectsListScreen';
+import { ResourcesScreen } from '../screens/principal/ResourcesScreen';
+import { ChapterScreen } from '../screens/principal/ChapterScreen';
+import { CurriculumMappingScreen } from '../screens/principal/CurriculumMappingScreen';
+import { WebDocumentScreen } from '../screens/principal/WebDocumentScreen';
 import { SectionsListScreen } from '../screens/principal/SectionsListScreen';
 import { StudentDetailScreen } from '../screens/principal/StudentDetailScreen';
 import { StudentFormScreen } from '../screens/principal/StudentFormScreen';
@@ -124,6 +146,7 @@ import { VendorsListScreen } from '../screens/principal/VendorsListScreen';
 import { BusTripDetailScreen } from '../screens/transport/BusTripDetailScreen';
 import { HolidaysScreen } from '../screens/principal/HolidaysScreen';
 import { AcademicTermsScreen } from '../screens/principal/AcademicTermsScreen';
+import { SchoolBoardSettingsScreen } from '../screens/principal/SchoolBoardSettingsScreen';
 import { MyBusScreen } from '../screens/transport/MyBusScreen';
 import { TransportHubScreen } from '../screens/transport/TransportHubScreen';
 import { colors } from '../theme/colors';
@@ -132,14 +155,19 @@ import type { PrincipalStackParamList } from '../types/principal';
 const Stack = createNativeStackNavigator<PrincipalStackParamList>();
 
 export function PrincipalNavigator() {
+  const { session } = useAuth();
+  const schoolId = useSchoolId();
+  // Public ("Learner") students land on the 3-tab bottom nav; everyone else on the dashboard.
+  const publicLearner = session.ownerType === 'STUDENT' && isPublicSchool(schoolId);
   return (
     <Stack.Navigator
-      initialRouteName="PrincipalDashboard"
+      initialRouteName={publicLearner ? 'LearnerTabs' : 'PrincipalDashboard'}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
       }}
     >
+        <Stack.Screen name="LearnerTabs" component={LearnerTabs} />
         <Stack.Screen name="PrincipalDashboard" component={PrincipalDashboardScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="PushDebug" component={PushDebugScreen} />
@@ -191,6 +219,10 @@ export function PrincipalNavigator() {
         <Stack.Screen name="SectionDetail" component={SectionDetailScreen} />
         <Stack.Screen name="SectionStudentsList" component={SectionStudentsListScreen} />
         <Stack.Screen name="SectionSubjectsList" component={SectionSubjectsListScreen} />
+        <Stack.Screen name="Resources" component={ResourcesScreen} />
+        <Stack.Screen name="Chapter" component={ChapterScreen} />
+        <Stack.Screen name="CurriculumMapping" component={CurriculumMappingScreen} />
+        <Stack.Screen name="WebDocument" component={WebDocumentScreen} />
         <Stack.Screen name="SectionAssessmentsList" component={SectionAssessmentsListScreen} />
         <Stack.Screen name="AssessmentForm" component={AssessmentFormScreen} />
         <Stack.Screen name="AssessmentDetail" component={AssessmentDetailScreen} />
@@ -264,8 +296,22 @@ export function PrincipalNavigator() {
         <Stack.Screen name="MyBus" component={MyBusScreen} />
         <Stack.Screen name="Holidays" component={HolidaysScreen} />
         <Stack.Screen name="AcademicTerms" component={AcademicTermsScreen} />
+        <Stack.Screen name="SchoolBoardSettings" component={SchoolBoardSettingsScreen} />
         <Stack.Screen name="TransportHub" component={TransportHubScreen} />
         <Stack.Screen name="BusTripDetail" component={BusTripDetailScreen} />
+        {/* AI Tutor (student) */}
+        <Stack.Screen name="TutorHome" component={TutorHomeScreen} />
+        <Stack.Screen name="TutorChat" component={TutorChatScreen} />
+        <Stack.Screen name="TutorCompanionSetup" component={TutorCompanionSetupScreen} />
+        <Stack.Screen name="TutorMemory" component={TutorMemoryScreen} />
+        <Stack.Screen name="TutorSubjects" component={TutorSubjectsScreen} />
+        <Stack.Screen name="TutorChapterJourney" component={TutorChapterJourneyScreen} />
+        <Stack.Screen name="TutorTopicJourney" component={TutorTopicJourneyScreen} />
+        <Stack.Screen name="TutorChapters" component={TutorChaptersScreen} />
+        <Stack.Screen name="TutorSession" component={TutorSessionScreen} />
+        <Stack.Screen name="TutorSessions" component={TutorSessionsScreen} />
+        <Stack.Screen name="TutorQuiz" component={TutorQuizScreen} />
+        <Stack.Screen name="TutorTranscript" component={TutorTranscriptScreen} />
       </Stack.Navigator>
   );
 }
