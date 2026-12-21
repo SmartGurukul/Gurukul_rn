@@ -1,4 +1,4 @@
-import i18n from 'i18next';
+import { use as useI18nPlugin } from 'i18next';
 import type { ReactElement } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { Text, TextInput } from 'react-native';
@@ -70,7 +70,7 @@ const employee = {
 } as unknown as Employee;
 
 beforeAll(() =>
-  i18n.use(initReactI18next).init({
+  useI18nPlugin(initReactI18next).init({
     resources: { en: { translation: en } },
     lng: 'en',
     fallbackLng: 'en',
