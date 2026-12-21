@@ -1,6 +1,7 @@
 name: EAS Update (Production)
 
-# Publishes the app's JavaScript to the "production" EAS Update channel on every merge to main, so
+# Publishes the app's JavaScript to the "production" EAS Update channel after every merge to main
+# that passes CI, so
 # Play Store builds receive feature/bugfix updates over-the-air WITHOUT a new store build - the
 # "update once, everyone gets it" model.
 #
@@ -11,8 +12,15 @@ name: EAS Update (Production)
 #
 # This complements eas-update.yml (channel "main", Expo Go only) and eas-preview.yml (channel
 # "preview", fingerprint runtime). Needs the EXPO_TOKEN repository secret.
+#
+# Gated on CI: this runs only when the "CI" workflow (ci.yml) finishes successfully for a push to
+# main, and publishes exactly the commit CI tested (workflow_run.head_sha) - a red main never
+# reaches every installed phone over the air. A manual run (workflow_dispatch) publishes the
+# chosen ref as before.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -25,6 +33,11 @@ permissions:
 
 jobs:
   update-production:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - name: Check for EXPO_TOKEN
@@ -37,26 +50,47 @@ jobs:
           fi
 
       - uses: actions/checkout@v5
+        with:
+          # The commit CI just passed, not whatever main has moved on to since.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Skip if main has moved on
+        id: tip
+        if: github.event_name == 'workflow_run'
+        env:
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # CI runs can finish out of order; publishing an older commit after a newer one would roll
+          # phones back. The newer commit's own CI run publishes it (and everything before it).
+          TIP="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$TIP" != "$TESTED_SHA" ]; then
+            echo "main is at $TIP, CI passed $TESTED_SHA - leaving the publish to the newer run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-node@v6
+        if: steps.tip.outputs.skip != 'true'
         with:
           # eas-cli needs Node 22 or later.
           node-version: 22
           cache: npm
 
       - uses: expo/expo-github-action@v8
+        if: steps.tip.outputs.skip != 'true'
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install dependencies
+        if: steps.tip.outputs.skip != 'true'
         run: npm ci
 
       - name: Publish to the production channel
+        if: steps.tip.outputs.skip != 'true'
         env:
           # No EXPO_GO_UPDATE / APP_VARIANT: app.config.js keeps the appVersion runtime policy, the one
           # Play Store builds use, so this update targets them.
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Manual publish' }}
+          COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message || 'Manual publish' }}
         run: |
           MESSAGE="$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c1-200)"
           eas update --channel production --environment production --platform all --message "$MESSAGE" --non-interactive
