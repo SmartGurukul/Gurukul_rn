@@ -1,0 +1,55 @@
+<!--meta {
+  "path": "onboard.html",
+  "crumb": "Onboard your school",
+  "title": "Onboard Your School on Smart Gurukul | Free Setup",
+  "description": "Share your student and teacher list and our team sets up your whole school on Smart Gurukul - you'll get a WhatsApp when it's ready.",
+  "priority": "0.9",
+  "has_form": true,
+  "cta_label": "Onboard my school"
+} -->
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="./">Smart Gurukul</a> › Onboard your school</nav>
+    <p class="eyebrow">Free onboarding · Free 1-month pilot</p>
+    <h1>Onboard your whole school — we do the setup for you</h1>
+    <p class="lead">Just share your student and teacher list. Upload an Excel/CSV, a PDF, or even a photo of your register — our team imports everyone, sets up classes and sends logins. You'll get a WhatsApp the moment your school is ready.</p>
+    <div class="hero-actions" style="margin-top:22px"><a class="btn btn-gold" href="#demo">Start onboarding</a></div>
+    <ul class="hero-points" style="margin-top:22px">
+      <li>✅ No data entry for you — we import the lists</li>
+      <li>✅ Students, teachers and parents onboarded together</li>
+      <li>✅ Confirmation on WhatsApp when it's live</li>
+    </ul>
+  </div>
+</section>
+
+<section class="violet" id="demo" aria-labelledby="demo-title">
+  <div class="wrap demo">
+    <div>
+      <p class="eyebrow">Tell us about your school</p>
+      <h2 id="demo-title">Share your details and lists.</h2>
+      <p class="lead">Fill in a few details and attach your student and teacher lists if you have them handy. Don't have a file ready? Submit without it — we'll collect the lists from you on WhatsApp.</p>
+    </div>
+    <div class="demo-card">
+      <form id="demo-form" data-request-type="SCHOOL_ONBOARDING" novalidate>
+        <div class="form-grid">
+          <div class="field"><label for="name">Your name <span class="req">*</span></label><input id="name" name="name" autocomplete="name" maxlength="100" required><span class="err" id="name-err" aria-live="polite"></span></div>
+          <div class="field"><label for="role">Your role</label>
+            <select id="role" name="role"><option value="">Select…</option><option value="OWNER">Owner / Trustee / Director</option><option value="PRINCIPAL">Principal</option><option value="ADMIN">Administrator</option><option value="TEACHER">Teacher</option><option value="OTHER">Other</option></select></div>
+          <div class="field full"><label for="schoolName">School name <span class="req">*</span></label><input id="schoolName" name="schoolName" autocomplete="organization" maxlength="150" required><span class="err" id="schoolName-err" aria-live="polite"></span></div>
+          <div class="field"><label for="phone">WhatsApp number <span class="req">*</span></label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="98765 43210" required><span class="err" id="phone-err" aria-live="polite"></span></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="150"><span class="err" id="email-err" aria-live="polite"></span></div>
+          <div class="field"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2" maxlength="80"></div>
+          <div class="field"><label for="studentCount">Number of students</label><input id="studentCount" name="studentCount" type="number" inputmode="numeric" min="1" max="100000"></div>
+          <div class="field"><label for="teacherCount">Number of teachers</label><input id="teacherCount" name="teacherCount" type="number" inputmode="numeric" min="1" max="10000"></div>
+          <div class="field full"><label for="studentList">Student list <span style="font-weight:400;opacity:.7">(Excel, CSV, PDF or photo)</span></label><input id="studentList" name="studentList" type="file" accept=".csv,.xlsx,.xls,.pdf,image/*"></div>
+          <div class="field full"><label for="teacherList">Teacher list <span style="font-weight:400;opacity:.7">(Excel, CSV, PDF or photo)</span></label><input id="teacherList" name="teacherList" type="file" accept=".csv,.xlsx,.xls,.pdf,image/*"></div>
+          <div class="field full"><label for="message">Anything we should know?</label><textarea id="message" name="message" maxlength="1000" placeholder="E.g. classes Nursery to 10, two sections each; fees due next month"></textarea></div>
+          <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Onboard my school</button></div>
+        <div class="form-status" role="status" aria-live="polite"></div>
+        <p class="form-note">We only use these details to set up and support your school on Smart Gurukul. See our <a href="privacy.html">privacy policy</a>.</p>
+      </form>
+    </div>
+  </div>
+</section>

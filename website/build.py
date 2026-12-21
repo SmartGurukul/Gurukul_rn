@@ -226,6 +226,7 @@ NAV = [
     ("parent-app.html", "Parent App", "पैरेंट ऐप"),
     ("resources.html", "Lessons", "वीडियो पाठ"),
     ("compare.html", "Compare", "तुलना"),
+    ("onboard.html", "Onboard", "ऑनबोर्ड"),
 ]
 # Hidden from the header between 981 and 1199 px, where the full set of links doesn't fit next to the
 # logo, the language switch and the demo button (site.css .nav-wide). Still in the footer and mobile menu.
