@@ -90,6 +90,10 @@
         "title": "Add your teachers",
         "description": "Name and mobile — they sign in with an OTP on that number."
       },
+      "classTeachers": {
+        "title": "Pick a class teacher for every section",
+        "description": "Only a section's class teacher can take its attendance — do this before day one."
+      },
       "location": {
         "title": "Set the school's location",
         "description": "So staff can check in from the premises without a machine."
@@ -3278,6 +3282,14 @@
     }
   },
   "sectionDetail": {
+    "classTeacher": {
+      "label": "Class teacher",
+      "notSet": "Not set yet",
+      "assign": "Assign",
+      "change": "Change",
+      "hint": "Pick the teacher who takes this section's attendance. A teacher can be class teacher of one section per session.",
+      "assigned": "{{name}} is now the class teacher"
+    },
     "classmates": {
       "title": "My classmates",
       "description": "Students in your class"

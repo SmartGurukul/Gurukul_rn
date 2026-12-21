@@ -24,3 +24,11 @@ export function listSectionsByClass(schoolId: string, className: string) {
 export function getClassSection(schoolId: string, id: string) {
   return api.get<ClassSection>(`/api/v1/class-sections/${id}`, schoolId);
 }
+
+/**
+ * Makes an employee the section's class teacher (admin only on the server). A teacher can be the
+ * class teacher of one section per academic year; the server answers 400 otherwise.
+ */
+export function assignClassTeacher(schoolId: string, classSectionId: string, teacherId: string) {
+  return api.patch<ClassSection>(`/api/v1/class-sections/${classSectionId}/class-teacher`, { teacherId }, schoolId);
+}
