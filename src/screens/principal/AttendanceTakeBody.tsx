@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { getEmployee, isActiveEmployee, searchEmployees } from '../../api/employees';
 import { listStudentsInClassSection } from '../../api/classSections';
@@ -16,6 +17,7 @@ import { useBottomInset } from '../../hooks/useBottomInset';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { getErrorMessage } from '../../api/errorMessage';
 import { ErrorNotice } from '../../components/ErrorNotice';
+import { attendanceStatusLabel } from '../../utils/attendanceLabels';
 import { localToday } from '../../utils/assessmentStatus';
 
 interface Props {
@@ -32,17 +34,23 @@ const statusColor: Record<AttendanceStatus, string> = {
   HALF_DAY: colors.textSecondary,
 };
 
-/** The letter on each pill; the full word is the accessibility label. */
-const statusLetter: Record<AttendanceStatus, string> = { PRESENT: 'P', ABSENT: 'A', LATE: 'L', HALF_DAY: 'H' };
-const statusWord: Record<AttendanceStatus, string> = { PRESENT: 'Present', ABSENT: 'Absent', LATE: 'Late', HALF_DAY: 'Half day' };
+/** The letter on each pill; the full word (attendanceStatusLabel) is the accessibility label. */
+const STATUS_LETTER_KEYS: Record<AttendanceStatus, string> = {
+  PRESENT: 'attendance.take.letter.PRESENT',
+  ABSENT: 'attendance.take.letter.ABSENT',
+  LATE: 'attendance.take.letter.LATE',
+  HALF_DAY: 'attendance.take.letter.HALF_DAY',
+};
 
-const methodLabel: Record<AttendanceMethod, string> = {
-  RFID: 'card',
-  FINGERPRINT: 'fingerprint',
-  FACE: 'face',
+/** "Marked by <card> device": the device in a short lowercase word. */
+const METHOD_KEYS: Record<AttendanceMethod, string> = {
+  RFID: 'attendance.take.method.RFID',
+  FINGERPRINT: 'attendance.take.method.FINGERPRINT',
+  FACE: 'attendance.take.method.FACE',
 };
 
 export function AttendanceTakeBody({ classSection }: Props) {
+  const { t } = useTranslation();
   const schoolId = useSchoolId();
   const footerBottom = useBottomInset();
   const keyboardInset = useKeyboardInset();
@@ -54,7 +62,10 @@ export function AttendanceTakeBody({ classSection }: Props) {
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [methods, setMethods] = useState<Record<string, AttendanceMethod | null>>({});
   const [teacherId, setTeacherId] = useState<string | null>(isAdmin ? classSection.classTeacherId : session.ownerId);
+  // Admin only: who the attendance will be marked as.
   const [teacherLabel, setTeacherLabel] = useState(isAdmin ? (classSection.classTeacherName ?? '') : '');
+  // Non-admin only: their own name - null while it loads, '' if it couldn't be.
+  const [myName, setMyName] = useState<string | null>(null);
 
   // Admin-only: search for a different marker than the section's default class teacher.
   const [showTeacherSearch, setShowTeacherSearch] = useState(isAdmin && !classSection.classTeacherId);
@@ -80,9 +91,17 @@ export function AttendanceTakeBody({ classSection }: Props) {
   useEffect(() => {
     if (isAdmin) return;
     getEmployee(schoolId, session.ownerId)
-      .then((me) => setTeacherLabel(`${me.name} (you)`))
-      .catch(() => setTeacherLabel('you'));
+      .then((me) => setMyName(me.name))
+      .catch(() => setMyName(''));
   }, [isAdmin, schoolId, session.ownerId]);
+
+  // "<name> (you)", or just "you" when the name couldn't be loaded.
+  const selfLabel =
+    myName === null
+      ? '…'
+      : myName
+        ? t('attendance.take.selfWithName', { name: myName })
+        : t('attendance.take.self');
 
   useEffect(() => {
     if (!isAdmin || !showTeacherSearch || teacherQuery.trim().length < 2) {
@@ -190,7 +209,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
         <View style={styles.hero}>
           <View style={styles.heroTop}>
             <Text style={styles.heroTitle}>
-              {roster.length === 0 ? 'No students yet' : `${marked} of ${roster.length} marked`}
+              {roster.length === 0 ? t('attendance.take.noStudentsYet') : t('attendance.take.progress', { marked, total: roster.length })}
             </Text>
             <View style={styles.heroCounts}>
               <Text style={[styles.heroCount, { color: colors.success }]}>{countOf('PRESENT')}</Text>
@@ -202,26 +221,31 @@ export function AttendanceTakeBody({ classSection }: Props) {
             <View style={[styles.barFill, { width: roster.length ? `${Math.round((marked / roster.length) * 100)}%` : '0%' }]} />
           </View>
           <View style={styles.heroDate}>
-            <DatePickerField label="Date" value={date} onChange={setDate} />
+            <DatePickerField label={t('attendance.take.date')} value={date} onChange={setDate} />
             {loadingDate ? <ActivityIndicator color={tints.mint.fg} style={styles.loadingDate} /> : null}
           </View>
         </View>
 
-        <Text style={styles.label}>Marked by</Text>
+        <Text style={styles.label}>{t('attendance.take.markedBy')}</Text>
         {!isAdmin ? (
           <View style={styles.fixedMarker}>
             <Text style={styles.fixedMarkerText}>
-              You&apos;ll mark this as <Text style={styles.fixedMarkerName}>{teacherLabel || '…'}</Text>
+              <Trans
+                t={t}
+                i18nKey="attendance.take.youWillMark"
+                values={{ name: selfLabel }}
+                components={{ bold: <Text style={styles.fixedMarkerName} /> }}
+              />
             </Text>
           </View>
         ) : !showTeacherSearch ? (
           <View style={styles.markerCard}>
             <View style={styles.markerCardBody}>
-              <Text style={styles.markerCardLabel}>Class teacher</Text>
-              <Text style={styles.markerCardName}>{teacherLabel || 'Not set'}</Text>
+              <Text style={styles.markerCardLabel}>{t('attendance.take.classTeacher')}</Text>
+              <Text style={styles.markerCardName}>{teacherLabel || t('attendance.take.notSet')}</Text>
             </View>
             <Pressable onPress={() => setShowTeacherSearch(true)} accessibilityRole="button">
-              <Text style={styles.changeLink}>Change</Text>
+              <Text style={styles.changeLink}>{t('attendance.take.change')}</Text>
             </Pressable>
           </View>
         ) : (
@@ -229,7 +253,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
             <SearchBar
               value={teacherQuery}
               onChangeText={setTeacherQuery}
-              placeholder="Search for who's marking by name…"
+              placeholder={t('attendance.take.searchMarker')}
             />
             {searchingTeachers && <ActivityIndicator color={colors.primary} style={styles.searchLoading} />}
             {!searchingTeachers &&
@@ -242,7 +266,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
                 </Pressable>
               ))}
             {!searchingTeachers && teacherQuery.trim().length >= 2 && teacherResults.length === 0 && (
-              <Text style={styles.empty}>No one matches that search.</Text>
+              <Text style={styles.empty}>{t('attendance.take.noMatch')}</Text>
             )}
             {classSection.classTeacherId && (
               <Pressable
@@ -253,7 +277,9 @@ export function AttendanceTakeBody({ classSection }: Props) {
                   setTeacherQuery('');
                 }}
               >
-                <Text style={styles.changeLink}>Use class teacher ({classSection.classTeacherName})</Text>
+                <Text style={styles.changeLink}>
+                  {t('attendance.take.useClassTeacher', { name: classSection.classTeacherName ?? '' })}
+                </Text>
               </Pressable>
             )}
           </View>
@@ -261,17 +287,17 @@ export function AttendanceTakeBody({ classSection }: Props) {
 
         {loadingRoster && <ActivityIndicator color={colors.primary} style={styles.loading} />}
         {error && <ErrorNotice message={error} />}
-        {success && <Text style={styles.success}>Attendance saved for {date}.</Text>}
+        {success && <Text style={styles.success}>{t('attendance.take.saved', { date })}</Text>}
 
         {!loadingRoster && roster.length === 0 && (
-          <Text style={styles.empty}>0 students in this section.</Text>
+          <Text style={styles.empty}>{t('attendance.noStudents')}</Text>
         )}
 
         {roster.length > 0 && (
           <View style={styles.listHeader}>
-            <Text style={styles.label}>Students</Text>
+            <Text style={styles.label}>{t('attendance.take.students')}</Text>
             <Pressable onPress={markAllPresent} disabled={allMarkedPresent} accessibilityRole="button" style={allMarkedPresent && styles.disabled}>
-              <Text style={styles.changeLink}>Mark all present</Text>
+              <Text style={styles.changeLink}>{t('attendance.take.markAll')}</Text>
             </Pressable>
           </View>
         )}
@@ -291,7 +317,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
                     <Text style={styles.studentName} numberOfLines={1}>
                       {student.name}
                     </Text>
-                    {method ? <Text style={styles.studentMeta}>Marked by {methodLabel[method]} device</Text> : null}
+                    {method ? <Text style={styles.studentMeta}>{t('attendance.take.markedByDevice', { method: t(METHOD_KEYS[method]) })}</Text> : null}
                   </View>
                   <View style={styles.statusRow}>
                     {STATUSES.map((status) => {
@@ -303,10 +329,10 @@ export function AttendanceTakeBody({ classSection }: Props) {
                           onPress={() => setStatus(student.id, status)}
                           accessibilityRole="radio"
                           accessibilityState={{ selected }}
-                          accessibilityLabel={`${student.name}: ${statusWord[status]}`}
+                          accessibilityLabel={`${student.name}: ${attendanceStatusLabel(status, t)}`}
                           hitSlop={4}
                         >
-                          <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{statusLetter[status]}</Text>
+                          <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{t(STATUS_LETTER_KEYS[status])}</Text>
                         </Pressable>
                       );
                     })}
@@ -326,7 +352,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
             disabled={!canSubmit || submitting || loadingDate}
             accessibilityRole="button"
           >
-            <Text style={styles.submitText}>{submitting ? 'Saving…' : 'Submit attendance'}</Text>
+            <Text style={styles.submitText}>{submitting ? t('common.saving') : t('attendance.take.submit')}</Text>
           </Pressable>
         </View>
       )}

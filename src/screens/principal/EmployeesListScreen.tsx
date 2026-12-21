@@ -15,6 +15,7 @@ import { useToast } from '../../context/ToastContext';
 import { useBottomInset } from '../../hooks/useBottomInset';
 import { colors, radius, softShadow, spacing } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
+import { personStatusLabel } from '../../utils/personLabels';
 import { getErrorMessage } from '../../api/errorMessage';
 import { ErrorNotice } from '../../components/ErrorNotice';
 
@@ -106,7 +107,7 @@ export function EmployeesListScreen({ navigation }: Props) {
           <Text style={styles.addButtonText}>{t('employees.list.addButton')}</Text>
         </Pressable>
 
-        <SearchBar value={query} onChangeText={setQuery} placeholder="Search by name" />
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t('employees.list.searchPlaceholder')} />
 
         {(inactiveCount > 0 || showInactive) && (
           <Pressable style={styles.inactiveToggle} onPress={() => setShowInactive((v) => !v)} hitSlop={8}>
@@ -151,7 +152,7 @@ export function EmployeesListScreen({ navigation }: Props) {
                 <Text style={styles.rowMeta}>{item.designation}</Text>
               </View>
               <StatusChip
-                label={item.status === 'ACTIVE' ? t('common.active') : item.status === 'INACTIVE' ? t('common.inactive') : item.status}
+                label={personStatusLabel(item.status, t)}
                 variant={item.status === 'ACTIVE' ? 'success' : 'neutral'}
               />
             </Pressable>

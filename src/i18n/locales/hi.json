@@ -28,6 +28,8 @@
     "other": "अन्य",
     "logOut": "लॉग आउट",
     "profile": "प्रोफ़ाइल",
+    "loading": "लोड हो रहा है…",
+    "add": "जोड़ें",
     "copy": "कॉपी करें",
     "copied": "क्लिपबोर्ड पर कॉपी हो गया"
   },
@@ -71,7 +73,8 @@
       "resend": "कोड फिर भेजें",
       "resendIn": "{{seconds}} सेकंड में कोड फिर भेजें",
       "changeNumber": "नंबर बदलें"
-    }
+    },
+    "useCurrentLocation": "📍 मेरा वर्तमान स्थान उपयोग करें"
   },
   "setup": {
     "title": "अपना स्कूल चालू करें",
@@ -117,7 +120,8 @@
     "creating": "{{total}} में से {{done}} बन रहे हैं…",
     "created_one": "{{count}} कक्षा-सेक्शन बना",
     "created_other": "{{count}} कक्षा-सेक्शन बने",
-    "partlyCreated": "{{count}} बने, फिर यह विफल हुआ: {{error}}"
+    "partlyCreated": "{{count}} बने, फिर यह विफल हुआ: {{error}}",
+    "otherClassPlaceholder": "जैसे प्री-नर्सरी"
   },
   "studentImport": {
     "title": "छात्र आयात करें",
@@ -382,6 +386,12 @@
       "fees": {
         "title": "मेरी फीस",
         "description": "आपकी बकाया फीस"
+      }
+    },
+    "teacherCopy": {
+      "students": {
+        "title": "मेरे विद्यार्थी",
+        "description": "जिन कक्षाओं को आप पढ़ाते हैं, उनके विद्यार्थी"
       }
     },
     "cover": {
@@ -649,6 +659,7 @@
       "loadError": "विद्यार्थियों को लोड नहीं किया जा सका।",
       "empty": "अभी तक 0 विद्यार्थी — पहले विद्यार्थी को नामांकित करें।",
       "noSearchResults": "आपकी खोज से कोई विद्यार्थी मेल नहीं खाता।",
+      "searchPlaceholder": "नाम या रोल नंबर से खोजें",
       "rowSubtitle": "रोल {{roll}} · {{classSection}}"
     },
     "detail": {
@@ -667,7 +678,24 @@
       "attendance": "उपस्थिति",
       "deleteTitle": "विद्यार्थी हटाएं",
       "deleteMessage": "{{name}} को हटाएं? इसे पूर्ववत नहीं किया जा सकता।",
+      "reportCard": "रिपोर्ट कार्ड",
+      "createLogin": "विद्यार्थी का लॉगिन बनाएं",
+      "generateInvite": "आमंत्रण कोड बनाएं",
+      "inviteTitle": "विद्यार्थी आमंत्रण कोड",
+      "generating": "बनाया जा रहा है…",
+      "inviteShare": "पंजीकरण के लिए यह कोड {{name}} को दें — यह {{date}} को समाप्त हो जाएगा:",
+      "inviteCode": "आमंत्रण कोड",
       "rollLabel": "रोल {{roll}}"
+    },
+    "classmates": {
+      "title": "मेरे सहपाठी",
+      "searchPlaceholder": "नाम से खोजें",
+      "all": "सभी",
+      "section": "सेक्शन {{section}}",
+      "loadError": "सहपाठियों को लोड नहीं किया जा सका।",
+      "noMatch": "कोई मेल नहीं मिला।",
+      "empty": "कोई सहपाठी नहीं मिला।",
+      "rowMeta": "रोल {{roll}} · सेक्शन {{section}}"
     },
     "form": {
       "titleEdit": "विद्यार्थी संपादित करें",
@@ -696,6 +724,7 @@
       "loadError": "कर्मचारियों को लोड नहीं किया जा सका।",
       "empty": "अभी तक 0 कर्मचारी — पहला कर्मचारी जोड़ें।",
       "noSearchResults": "आपकी खोज से कोई कर्मचारी मेल नहीं खाता।",
+      "searchPlaceholder": "नाम से खोजें",
       "showInactive": "निष्क्रिय दिखाएँ ({{count}})",
       "hideInactive": "निष्क्रिय छिपाएँ"
     },
@@ -705,6 +734,8 @@
       "bankAccount": "बैंक खाता",
       "contactPhone": "संपर्क फ़ोन",
       "salaryHistory": "वेतन इतिहास",
+      "attendance": "उपस्थिति",
+      "createLogin": "शिक्षक का लॉगिन बनाएं",
       "timetable": "टाइमटेबल",
       "role": "ऐप में भूमिका",
       "roleAdmin": "एडमिन",
@@ -1628,6 +1659,37 @@
     }
   },
   "classSection": {
+    "classes": {
+      "myClass": "मेरी कक्षा",
+      "myClassHint": "उपस्थिति, फीस, अंक और रिपोर्ट कार्ड",
+      "loadError": "कक्षाओं को लोड नहीं किया जा सका।",
+      "empty": "अभी तक 0 कक्षाएँ — किसी कक्षा के लिए कक्षा-सेक्शन बनते ही वह यहाँ दिखेगी (विद्यार्थी → नामांकन/कक्षा स्थानांतरण से)।"
+    },
+    "sections": {
+      "subtitle": "सेक्शन",
+      "loadError": "सेक्शन लोड नहीं किए जा सके।",
+      "empty": "कोई सेक्शन नहीं मिला।",
+      "row": "सेक्शन {{section}}"
+    },
+    "students": {
+      "empty": "इस सेक्शन में 0 विद्यार्थी हैं।",
+      "roll": "रोल {{roll}}"
+    },
+    "subjects": {
+      "subject": "विषय",
+      "selectedSubject": "विषय: {{subject}}",
+      "teacher": "शिक्षक",
+      "selectedTeacher": "शिक्षक: {{teacher}}",
+      "assigning": "नियुक्त किया जा रहा है…",
+      "assign": "विषय नियुक्त करें",
+      "add": "+ विषय नियुक्त करें",
+      "empty": "इस सेक्शन में अभी कोई विषय नियुक्त नहीं है।",
+      "rowTeacher": "शिक्षक: {{name}}"
+    },
+    "myStudents": {
+      "loadError": "आपकी कक्षाएँ लोड नहीं की जा सकीं।",
+      "empty": "आपको अभी किसी कक्षा में नियुक्त नहीं किया गया है।"
+    },
     "picker": {
       "empty": "अभी तक कोई कक्षा-सेक्शन नहीं।",
       "className": "कक्षा का नाम",
@@ -1994,6 +2056,8 @@
       "title": "विद्यार्थी पंजीकरण",
       "subtitle": "अपना खाता लिंक करने के लिए अपना पंजीकरण नंबर दर्ज करें",
       "registrationNumber": "पंजीकरण नंबर",
+      "inviteCode": "आमंत्रण कोड",
+      "inviteCodePlaceholder": "जैसे K7M2QXPZ",
       "registrationNumberPlaceholder": "जैसा आपके स्कूल द्वारा दिया गया है",
       "parentContact": "अभिभावक का मोबाइल नंबर",
       "parentContactPlaceholder": "स्कूल रिकॉर्ड में दर्ज 10 अंकों का नंबर",
@@ -2830,6 +2894,12 @@
     "loadMore": "और देखें"
   },
   "chat": {
+    "list": {
+      "newConversation": "+ नई बातचीत",
+      "empty": "अभी कोई बातचीत नहीं।",
+      "unknownName": "अज्ञात",
+      "conversation": "बातचीत"
+    },
     "messagePlaceholder": "संदेश लिखें...",
     "send": "भेजें",
     "attachTitle": "अटैचमेंट जोड़ें",
@@ -2846,6 +2916,12 @@
     "classTeacherOf": "कक्षा अध्यापक {{section}}",
     "admin": "प्रशासक",
     "parentOf": "{{name}} ({{children}} के अभिभावक)",
+    "title": "नई बातचीत",
+    "searchPeople": "स्टाफ़ या सहपाठी का नाम खोजें",
+    "noMatch": "कोई मेल नहीं मिला।",
+    "empty": "अभी संदेश भेजने के लिए कोई नहीं है।",
+    "staffName": "{{name}} (स्टाफ़)",
+    "studentName": "{{name}} (विद्यार्थी)",
     "searchTeachers": "शिक्षक का नाम खोजें"
   },
   "games": {
@@ -3030,6 +3106,15 @@
       "award": "मौके पर सम्मान दें",
       "recent": "हाल के सम्मान",
       "nothingYet": "अभी कुछ नहीं।"
+    },
+    "award": {
+      "title": "सम्मान दें",
+      "searchPlaceholder": "विद्यार्थी का नाम खोजें",
+      "recognizing": "सम्मान पाने वाले विद्यार्थी",
+      "points": "अंक",
+      "reason": "कारण",
+      "reasonPlaceholder": "जैसे लैब में एक सहपाठी की मदद की",
+      "submit": "अंक दें"
     },
     "review": {
       "heading": "अपने उत्तर देखें",
@@ -3390,6 +3475,190 @@
       "lowCorrect": "सिर्फ़ {{percent}}% ने सही उत्तर दिया"
     }
   },
+  "attendance": {
+    "noStudents": "इस सेक्शन में 0 विद्यार्थी हैं।",
+    "studentRow": "{{name}} · रोल {{roll}}",
+    "history": {
+      "subtitle": "उपस्थिति इतिहास",
+      "calendar": "कैलेंडर",
+      "list": "सूची",
+      "presentRate": "उपस्थिति दर",
+      "totalDays": "कुल दिन",
+      "records": "रिकॉर्ड",
+      "empty": "अभी तक कोई उपस्थिति दर्ज नहीं है।",
+      "selfCheckIn": "📍 स्वयं चेक-इन"
+    },
+    "calendar": {
+      "weekdays": {
+        "sun": "र",
+        "mon": "सो",
+        "tue": "मं",
+        "wed": "बु",
+        "thu": "गु",
+        "fri": "शु",
+        "sat": "श"
+      }
+    },
+    "section": {
+      "take": "उपस्थिति लें",
+      "history": "इतिहास"
+    },
+    "take": {
+      "date": "तारीख",
+      "markedBy": "दर्ज करने वाले",
+      "youWillMark": "आप इसे <bold>{{name}}</bold> के नाम से दर्ज करेंगे",
+      "self": "आप",
+      "selfWithName": "{{name}} (आप)",
+      "classTeacher": "कक्षा अध्यापक",
+      "notSet": "तय नहीं",
+      "change": "बदलें",
+      "searchMarker": "दर्ज करने वाले का नाम खोजें…",
+      "noMatch": "इस खोज से कोई नहीं मिला।",
+      "useClassTeacher": "कक्षा अध्यापक ({{name}}) चुनें",
+      "saved": "{{date}} की उपस्थिति सहेजी गई।",
+      "markAll": "सभी उपस्थित",
+      "noStudentsYet": "अभी कोई विद्यार्थी नहीं",
+      "progress": "{{total}} में से {{marked}} दर्ज",
+      "students": "विद्यार्थी",
+      "markedByDevice": "{{method}} डिवाइस से दर्ज",
+      "submit": "उपस्थिति जमा करें",
+      "letter": {
+        "PRESENT": "उ",
+        "ABSENT": "अ",
+        "LATE": "दे",
+        "HALF_DAY": "आ"
+      },
+      "method": {
+        "RFID": "कार्ड",
+        "FINGERPRINT": "फ़िंगरप्रिंट",
+        "FACE": "चेहरा"
+      }
+    },
+    "sectionHistory": {
+      "daysRecorded_one": "{{count}} दिन दर्ज",
+      "daysRecorded_other": "{{count}} दिन दर्ज"
+    }
+  },
+  "events": {
+    "create": "इवेंट बनाएं",
+    "allGrades": "सभी कक्षाएँ",
+    "loadError": "इवेंट लोड नहीं किए जा सके।",
+    "empty": "अभी कोई इवेंट नहीं।",
+    "category": {
+      "SPORTS": "खेल",
+      "CULTURAL": "सांस्कृतिक",
+      "ACADEMIC": "शैक्षणिक",
+      "OTHER": "अन्य"
+    },
+    "scope": {
+      "SCHOOL": "पूरा स्कूल",
+      "CLASS": "एक सेक्शन",
+      "GRADE": "पूरी कक्षा"
+    },
+    "scopeTag": {
+      "school": "पूरा स्कूल",
+      "grade": "कक्षा",
+      "gradeNamed": "कक्षा {{className}}",
+      "class": "सेक्शन"
+    },
+    "status": {
+      "UPCOMING": "आगामी",
+      "ONGOING": "जारी",
+      "COMPLETED": "पूरा हुआ",
+      "CANCELLED": "रद्द"
+    },
+    "participation": {
+      "NONE": "सिर्फ़ घोषणा",
+      "RSVP": "RSVP (आ रहे हैं?)",
+      "REGISTRATION": "पंजीकरण फ़ॉर्म",
+      "POLL": "पोल / वोट"
+    },
+    "form": {
+      "name": "शीर्षक",
+      "namePlaceholder": "जैसे वार्षिक खेल दिवस",
+      "description": "विवरण",
+      "descriptionPlaceholder": "यह इवेंट किस बारे में है?",
+      "eventDate": "इवेंट की तारीख",
+      "venue": "स्थान",
+      "venuePlaceholder": "जैसे स्कूल का मैदान",
+      "category": "श्रेणी",
+      "audience": "यह किसके लिए है?",
+      "noClasses": "अभी कोई कक्षा नहीं बनी है।",
+      "starts": "शुरू",
+      "ends": "समाप्त",
+      "participation": "भागीदारी",
+      "registrationHint": "वे फ़ील्ड जोड़ें जो भाग लेने वालों को भरने हैं (जैसे टीम का नाम)।",
+      "fieldLabel": "फ़ील्ड का नाम",
+      "fieldPlaceholder": "जैसे टीम का नाम"
+    },
+    "detail": {
+      "title": "इवेंट",
+      "loadError": "यह इवेंट लोड नहीं हो सका।",
+      "by": "{{name}} द्वारा",
+      "cancelledNote": "यह इवेंट रद्द कर दिया गया है।",
+      "rsvpTitle": "क्या आप शामिल होंगे?",
+      "rsvp": {
+        "ACCEPTED": "हाँ, शामिल होंगे",
+        "MAYBE": "शायद",
+        "DECLINED": "नहीं आ पाएँगे"
+      },
+      "registerTitle": "भाग लेने के लिए पंजीकरण करें",
+      "registered": "आपका पंजीकरण हो गया है:",
+      "submitting": "सबमिट किया जा रहा है…",
+      "submitRegistration": "पंजीकरण भेजें",
+      "vote": "वोट करें",
+      "noOptions": "अभी कोई विकल्प नहीं जोड़ा गया।",
+      "addOption": "विकल्प जोड़ें",
+      "optionPlaceholder": "जैसे डिज़ाइन A",
+      "viewResponses": "जवाब देखें",
+      "response": {
+        "ACCEPTED": "शामिल होंगे",
+        "DECLINED": "नहीं आएँगे",
+        "MAYBE": "शायद"
+      },
+      "cancelEvent": "इवेंट रद्द करें",
+      "cancelMessage": "यह इवेंट रद्द हो जाएगा। आगे बढ़ें?",
+      "no": "नहीं"
+    }
+  },
+  "globalSearch": {
+    "title": "खोजें",
+    "placeholder": "विद्यार्थी, स्टाफ़ खोजें…",
+    "noResults": "\"{{query}}\" के लिए कुछ नहीं मिला।",
+    "hint": "विद्यार्थियों और स्टाफ़ में खोजने के लिए लिखना शुरू करें।",
+    "studentRow": "विद्यार्थी · {{classSection}}",
+    "staffRow": "स्टाफ़ · {{designation}}",
+    "student": "विद्यार्थी",
+    "staff": "स्टाफ़"
+  },
+  "schoolLocation": {
+    "subtitle": "स्वयं उपस्थिति के लिए जियोफेंस",
+    "description": "शिक्षक आज की उपस्थिति स्वयं तभी दर्ज कर सकते हैं जब उनका फ़ोन स्कूल से इस दायरे के भीतर का स्थान बताए। खुले में GPS आमतौर पर 5-20m तक सटीक होता है, इसलिए ~75m से छोटा दायरा रखने पर सही जगह से भी चेक-इन रुक सकता है।",
+    "updated": "स्कूल का स्थान अपडेट हो गया।",
+    "permissionDenied": "अपना वर्तमान स्थान इस्तेमाल करने के लिए स्थान की अनुमति ज़रूरी है।",
+    "latitude": "अक्षांश",
+    "latitudePlaceholder": "जैसे 26.9124",
+    "longitude": "देशांतर",
+    "longitudePlaceholder": "जैसे 75.7873",
+    "radius": "जियोफेंस दायरा (मीटर)",
+    "radiusPlaceholder": "100 (अधिकतम 700)",
+    "save": "स्थान सहेजें"
+  },
+  "subjectPicker": {
+    "select": "विषय चुनें",
+    "empty": "अभी कोई विषय नहीं।",
+    "code": "कोड",
+    "codePlaceholder": "जैसे MATH",
+    "namePlaceholder": "जैसे गणित",
+    "addNew": "+ नया विषय"
+  },
+  "credentials": {
+    "set": "लॉगिन सेट करें",
+    "created": "लॉगिन बन गया। यह जानकारी {{name}} को दें — यह दोबारा नहीं दिखेगी:",
+    "username": "उपयोगकर्ता नाम",
+    "password": "पासवर्ड",
+    "create": "लॉगिन बनाएं"
+  },
   "errors": {
     "generic": "कुछ गलत हो गया। कृपया फिर से प्रयास करें।",
     "server": "हमारी ओर से कुछ गलत हो गया। कृपया थोड़ी देर में फिर से प्रयास करें।",
@@ -3462,6 +3731,13 @@
     "sections": {
       "settings": "सेटिंग्स"
     },
+    "roles": {
+      "ADMIN": "प्रिंसिपल/एडमिन",
+      "TEACHER": "शिक्षक",
+      "STUDENT": "विद्यार्थी",
+      "PARENT": "अभिभावक",
+      "DRIVER": "बस ड्राइवर"
+    },
     "edit": "बदलें",
     "download": "डाउनलोड",
     "editCardTitle": "आईडी कार्ड बदलें",
@@ -3478,6 +3754,13 @@
     "saveCount_other": "{{count}} बदलाव सहेजें",
     "saved_one": "{{count}} स्टाफ़ सदस्य की हाज़िरी सहेजी गई।",
     "saved_other": "{{count}} स्टाफ़ सदस्यों की हाज़िरी सहेजी गई।",
+    "subtitle": "आज के चेक-इन",
+    "today": "आज · {{date}}",
+    "marked": "दर्ज",
+    "selfCheckIns": "स्वयं चेक-इन",
+    "empty": "इस स्कूल के लिए अभी कोई स्टाफ़ रिकॉर्ड नहीं है।",
+    "selfCheckInTag": "📍 स्वयं चेक-इन",
+    "notMarked": "दर्ज नहीं",
     "statuses": {
       "PRESENT": "उपस्थित",
       "ABSENT": "अनुपस्थित",
@@ -3486,7 +3769,32 @@
     },
     "selfMark": {
       "setByAdminTitle": "एडमिन ने पहले ही हाज़िरी दर्ज कर दी है",
-      "setByAdmin": "एडमिन ने आज आपकी हाज़िरी पहले ही \"{{status}}\" दर्ज कर दी है। इसे बदलना हो तो एडमिन से कहें।"
+      "updateLocation": "📍 स्कूल का स्थान और दायरा बदलें",
+      "markedPresent": "आप उपस्थित दर्ज हो गए हैं",
+      "checkInTitle": "स्कूल से चेक-इन करें",
+      "intro": "आज की उपस्थिति दर्ज करने से पहले हम आपके वर्तमान स्थान से जाँचेंगे कि आप स्कूल परिसर के भीतर हैं।",
+      "markButton": "मेरी उपस्थिति दर्ज करें",
+      "tryAgain": "फिर से कोशिश करें",
+      "locating": "आपका स्थान लिया जा रहा है...",
+      "verifying": "Google Play से इस फ़ोन की जाँच हो रही है...",
+      "submitting": "जाँच हो रही है कि आप दायरे के भीतर हैं...",
+      "pastAttendance": "पिछली उपस्थिति",
+      "permissionDenied": "यहाँ से उपस्थिति दर्ज करने के लिए स्थान की अनुमति ज़रूरी है।",
+      "problems": {
+        "noChecks": "ऐप का यह संस्करण आपके स्थान की पुष्टि नहीं कर सकता। स्मार्ट गुरुकुल अपडेट करें और फिर कोशिश करें।",
+        "appCloned": "स्मार्ट गुरुकुल किसी क्लोनर ऐप (जैसे Parallel Space या Dual Space) के अंदर चल रहा है। इसे सीधे अपनी होम स्क्रीन से खोलें और फिर कोशिश करें।",
+        "rooted": "रूट या जेलब्रेक किए गए फ़ोन से उपस्थिति स्वयं दर्ज नहीं की जा सकती, क्योंकि उसमें स्थान नकली हो सकता है। किसी एडमिन से अपनी उपस्थिति दर्ज करवाएँ।",
+        "developerOptions": "अपने फ़ोन की सेटिंग्स में डेवलपर विकल्प (Developer options) बंद करें, फिर कोशिश करें। नकली GPS ऐप डेवलपर विकल्पों से ही चलते हैं, इसलिए इनके चालू रहते चेक-इन नहीं हो सकता।",
+        "mocked": "आपके फ़ोन में नकली (mock) स्थान चल रहा है। कोई भी नकली GPS ऐप बंद करें और फिर कोशिश करें।",
+        "playOutdated": "इस फ़ोन पर Google Play services और Google Play Store ऐप अपडेट करें, फिर कोशिश करें।",
+        "playMissing": "स्वयं चेक-इन के लिए Google Play Store और Google Play services चाहिए, जिनमें Google खाते से साइन-इन हो। अगर इस फ़ोन में ये नहीं हैं, तो किसी एडमिन से अपनी उपस्थिति दर्ज करवाएँ।",
+        "network": "अपना इंटरनेट कनेक्शन जाँचें, फिर कोशिश करें।",
+        "busy": "Google की सुरक्षा जाँच अभी व्यस्त है। एक मिनट रुकें, फिर कोशिश करें।",
+        "appNotInstalled": "Play Store से स्मार्ट गुरुकुल इंस्टॉल करें, फिर कोशिश करें।",
+        "unknown": "स्मार्ट गुरुकुल इस फ़ोन की जाँच नहीं कर सका। Play Store से स्मार्ट गुरुकुल अपडेट करें, फिर कोशिश करें।"
+      },
+      "setByAdmin": "एडमिन ने आज आपकी हाज़िरी पहले ही \"{{status}}\" दर्ज कर दी है। इसे बदलना हो तो एडमिन से कहें।",
+      "expoGo": "Expo Go: इस फ़ोन की नकली-GPS जाँच छोड़ी जा रही है। चेक-इन केवल वही स्कूल स्वीकार करेगा जो बिना जाँचे फ़ोन की अनुमति देता है (डेमो स्कूल)।"
     }
   },
   "assessmentResults": {
@@ -3641,6 +3949,7 @@
       "addBus": "बस जोड़ें",
       "editBus": "बस बदलें",
       "busName": "बस का नाम",
+      "busNamePlaceholder": "बस 1",
       "registration": "रजिस्ट्रेशन नंबर",
       "capacity": "सीटें",
       "defaultDriver": "नियमित ड्राइवर",
@@ -3983,7 +4292,8 @@
       "tapToSpeak": "बोलने के लिए टैप करें",
       "switchToText": "टेक्स्ट पर जाएँ",
       "switchToCompanion": "ट्यूटर पर जाएँ",
-      "voiceOffUseText": "अभी वॉइस उपलब्ध नहीं है — जारी रखने के लिए टेक्स्ट पर जाएँ।"
+      "voiceOffUseText": "अभी वॉइस उपलब्ध नहीं है — जारी रखने के लिए टेक्स्ट पर जाएँ।",
+      "a11yLabel": "ट्यूटर"
     },
     "home": {
       "unnamed": "आपका ट्यूटर",

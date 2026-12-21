@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +25,7 @@ interface ScreenHeaderProps {
  * button (or a violet initial tile on a root screen), the screen's actions on the right.
  */
 export function ScreenHeader({ title, subtitle, onBack, rightAction, showBadge = true, children }: ScreenHeaderProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const initial = (title ?? '').trim().charAt(0).toUpperCase() || '?';
 
@@ -31,7 +33,7 @@ export function ScreenHeader({ title, subtitle, onBack, rightAction, showBadge =
     <View style={[styles.container, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.row}>
         {onBack ? (
-          <TouchableOpacity onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back">
+          <TouchableOpacity onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel={t('common.back')}>
             <Text style={styles.backText}>‹</Text>
           </TouchableOpacity>
         ) : showBadge ? (

@@ -1,7 +1,10 @@
+import i18n from 'i18next';
 import type { ReactElement } from 'react';
+import { initReactI18next } from 'react-i18next';
 
 import type { ClassSection, Student } from '../api/types';
 import { AttendanceTakeBody } from '../screens/principal/AttendanceTakeBody';
+import en from '../i18n/locales/en.json';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -67,6 +70,11 @@ function submitButton(root: ReactTestInstance): ReactTestInstance {
 function selected(root: ReactTestInstance, label: string) {
   return (root.findByProps({ accessibilityLabel: label }).props.accessibilityState as { selected: boolean }).selected;
 }
+
+// The screen's words come from en.json (the register's labels, "Submit attendance").
+beforeAll(async () => {
+  await i18n.use(initReactI18next).init({ lng: 'en', resources: { en: { translation: en } }, interpolation: { escapeValue: false } });
+});
 
 describe('AttendanceTakeBody', () => {
   beforeEach(() => {

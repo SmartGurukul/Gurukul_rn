@@ -99,7 +99,7 @@ export function ClassSetupScreen({ navigation }: Props) {
         </View>
         <View style={styles.otherRow}>
           <View style={styles.otherInput}>
-            <LabeledInput label={t('classSetup.otherClass')} value={otherClass} onChangeText={setOtherClass} placeholder="Pre-Nursery" />
+            <LabeledInput label={t('classSetup.otherClass')} value={otherClass} onChangeText={setOtherClass} placeholder={t('classSetup.otherClassPlaceholder')} />
           </View>
           <Pressable style={styles.otherAdd} onPress={() => addOther(otherClass, classes, setClasses, () => setOtherClass(''))} accessibilityRole="button">
             <Text style={styles.otherAddText}>{t('classSetup.add')}</Text>

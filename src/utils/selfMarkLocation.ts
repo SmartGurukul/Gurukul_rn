@@ -5,30 +5,55 @@ import { Platform } from 'react-native';
 import { LocationIntegrity, type DeviceChecks } from '../../modules/location-integrity';
 import type { SelfMarkAttendanceRequest } from '../api/types';
 
-/** Shown to the user, and the reason self-marking stops before anything is sent. */
-export class SelfMarkLocationError extends Error {}
+/**
+ * Why self-marking stopped on the phone, before anything was sent. The message is the English
+ * wording; `code` says which problem it was - a SelfMarkProblemCode, or the ERR_INTEGRITY_* code of a
+ * Play Integrity failure - so the screen can say it in the app's language (selfMarkMessages.ts).
+ */
+export class SelfMarkLocationError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message);
+  }
+}
+
+export type DeviceCheckProblemCode = 'NO_CHECKS' | 'APP_CLONED' | 'ROOTED' | 'DEVELOPER_OPTIONS';
+
+/** A device-check failure (deviceCheckProblemCode) or a mocked fix. */
+export type SelfMarkProblemCode = DeviceCheckProblemCode | 'MOCKED';
 
 export const MOCKED_LOCATION_MESSAGE =
   'Your phone is using a fake (mock) location. Turn off any fake GPS app and try again.';
 
 /**
- * Why these device checks rule out self-marking, or null when they're clean. A missing native
- * module means an app build from before these checks, which can't prove anything about the phone.
+ * Which problem in these device checks rules out self-marking, or null when they're clean. A missing
+ * native module means an app build from before these checks, which can't prove anything about the
+ * phone. The order matters: it's the one reason the teacher is told.
  */
-export function deviceCheckProblem(checks: DeviceChecks | null): string | null {
-  if (!checks) {
-    return 'This version of the app can’t verify your location. Update Smart Gurukul and try again.';
-  }
-  if (checks.appCloned) {
-    return 'Smart Gurukul is running inside a cloner app (like Parallel Space or Dual Space). Open it directly from your home screen and try again.';
-  }
-  if (checks.rooted) {
-    return 'Attendance can’t be self-marked from a rooted or jailbroken phone, because the location can be faked. Ask an admin to mark it for you.';
-  }
-  if (checks.developerOptionsEnabled) {
-    return 'Turn off Developer options in your phone’s Settings, then try again. Fake GPS apps work through Developer options, so check-in is blocked while they’re on.';
-  }
+export function deviceCheckProblemCode(checks: DeviceChecks | null): DeviceCheckProblemCode | null {
+  if (!checks) return 'NO_CHECKS';
+  if (checks.appCloned) return 'APP_CLONED';
+  if (checks.rooted) return 'ROOTED';
+  if (checks.developerOptionsEnabled) return 'DEVELOPER_OPTIONS';
   return null;
+}
+
+const DEVICE_CHECK_MESSAGES: Record<DeviceCheckProblemCode, string> = {
+  NO_CHECKS: 'This version of the app can’t verify your location. Update Smart Gurukul and try again.',
+  APP_CLONED:
+    'Smart Gurukul is running inside a cloner app (like Parallel Space or Dual Space). Open it directly from your home screen and try again.',
+  ROOTED:
+    'Attendance can’t be self-marked from a rooted or jailbroken phone, because the location can be faked. Ask an admin to mark it for you.',
+  DEVELOPER_OPTIONS:
+    'Turn off Developer options in your phone’s Settings, then try again. Fake GPS apps work through Developer options, so check-in is blocked while they’re on.',
+};
+
+/** Why these device checks rule out self-marking, in English, or null when they're clean. */
+export function deviceCheckProblem(checks: DeviceChecks | null): string | null {
+  const code = deviceCheckProblemCode(checks);
+  return code ? DEVICE_CHECK_MESSAGES[code] : null;
 }
 
 /**
@@ -47,9 +72,9 @@ export function skipsDeviceChecks(): boolean {
 export async function readSelfMarkLocation(): Promise<SelfMarkAttendanceRequest> {
   const deviceChecks = LocationIntegrity?.getDeviceChecks() ?? null;
   if (deviceChecks || !skipsDeviceChecks()) {
-    const problem = deviceCheckProblem(deviceChecks);
+    const problem = deviceCheckProblemCode(deviceChecks);
     if (problem) {
-      throw new SelfMarkLocationError(problem);
+      throw new SelfMarkLocationError(DEVICE_CHECK_MESSAGES[problem], problem);
     }
   }
 
@@ -68,7 +93,7 @@ export async function readSelfMarkLocation(): Promise<SelfMarkAttendanceRequest>
     };
   }
   if (fix.mocked) {
-    throw new SelfMarkLocationError(MOCKED_LOCATION_MESSAGE);
+    throw new SelfMarkLocationError(MOCKED_LOCATION_MESSAGE, 'MOCKED' satisfies SelfMarkProblemCode);
   }
 
   return {
