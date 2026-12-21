@@ -1,22 +1,36 @@
+/**
+ * "Playful Blocks" theme (Oct 2026 redesign, workspace spec `app-ui-redesign-deep-violet`, direction C).
+ * Paper ground everywhere with a light header; content lives in tinted blocks (`tints`), each tint
+ * owning a meaning; solid Violet 700 only on the primary button and the selected day/tab. No
+ * gradients, no borders, no drop shadows (the game hub keeps its own `gameColors` surfaces on purpose).
+ */
 export const colors = {
-  primary: '#7C3AED',
-  primaryLight: '#EFE8FC',
-  background: '#F6F3FC',
+  primary: '#6D28D9', // Violet 700: headers, primary buttons, active tab
+  primaryBright: '#7C3AED', // Violet 600: the decorative circle on a violet surface, progress fills
+  primaryDeep: '#3B1782', // Violet 900: wordmark, the "Ask AI" bar
+  primaryLight: '#EDE4FE', // Violet 100: icon tiles, soft chips, secondary text on violet
+  primarySoft: '#F5F0FF', // Violet 50: row icon backgrounds
+  background: '#FAF8FD', // Paper
   surface: '#FFFFFF',
-  surfaceMuted: '#F0EAFA',
-  textPrimary: '#201A2B',
-  textSecondary: '#5B5468',
-  textMuted: '#9A93A8',
-  success: '#2E7D32',
-  warning: '#B45309',
-  error: '#C62828',
-  accent: '#7C3AED',
-  border: '#E5DEF5',
+  surfaceMuted: '#F5F0FF',
+  textPrimary: '#1E1633', // Ink 900
+  textSecondary: '#564E6B', // Ink 600
+  textMuted: '#8C85A0', // Ink 400
+  success: '#1E9E5A',
+  successLight: '#E3F6EA',
+  warning: '#A86A00', // Marigold 700 (text on marigold 100)
+  warningLight: '#FFF1D0', // Marigold 100
+  marigold: '#F5A70A', // Marigold 500: badges, the progress bar on violet
+  error: '#D6453D',
+  errorLight: '#FBE3E1',
+  accent: '#6D28D9',
+  border: '#E6E1EF', // Line (inputs)
+  hairline: '#F1EDF7', // dividers inside a white list block
   white: '#FFFFFF',
-} as const;
-
-export const gradients = {
-  header: ['#7C3AED', '#C026D3'] as const,
+  /** Text colours for use on a `colors.primary` surface. */
+  onPrimary: '#FFFFFF',
+  onPrimaryMuted: '#EDE4FE',
+  onPrimaryWarning: '#FFE7A8',
 } as const;
 
 export const spacing = {
@@ -31,23 +45,47 @@ export const spacing = {
 export const radius = {
   sm: 8,
   md: 12,
-  lg: 16,
-  xl: 22,
+  lg: 16, // buttons, inputs, round header buttons, small tiles
+  xl: 20, // tiles, period cards
+  xxl: 24, // hero blocks, list blocks
   pill: 999,
 } as const;
 
-export const shadow = {
-  shadowColor: '#0F1E3D',
-  shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.08,
-  shadowRadius: 12,
-  elevation: 3,
+/**
+ * The four block tints. `bg` is the block, `fg` the text and icon colour on it. Meaning:
+ * violet = primary / AI, marigold = money / attention, mint = attendance / present, sky = timetable / info.
+ */
+export const tints = {
+  violet: { bg: '#EDE4FE', fg: '#6D28D9' },
+  marigold: { bg: '#FFF1D0', fg: '#A86A00' },
+  mint: { bg: '#DDF5E8', fg: '#157A45' },
+  sky: { bg: '#DDEEFF', fg: '#1B5FA8' },
 } as const;
 
+export type TintKey = keyof typeof tints;
+
+/** Cycles the four tints for a grid of tiles. */
+export function tintAt(index: number): TintKey {
+  return (['violet', 'marigold', 'mint', 'sky'] as const)[index % 4];
+}
+
+/** Playful Blocks has no drop shadows; kept as a no-op so older call sites compile. */
+export const heroShadow = {} as const;
+
+/** Existing cards keep a faint violet-tinted lift until they are restyled with a 1 px border. */
+export const shadow = {
+  shadowColor: '#3B1782',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.06,
+  shadowRadius: 10,
+  elevation: 2,
+} as const;
+
+/** Cards below the hero use a 1 px `colors.border` instead of a shadow; this stays for callers not yet restyled. */
 export const softShadow = {
-  shadowColor: '#0F1E3D',
+  shadowColor: '#3B1782',
   shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.05,
+  shadowOpacity: 0.04,
   shadowRadius: 6,
   elevation: 1,
 } as const;
@@ -100,7 +138,8 @@ export type AccentKey =
   | 'reports'
   | 'transport'
   | 'schoolBus'
-  | 'holidays';
+  | 'holidays'
+  | 'resources';
 
 export const accents: Record<AccentKey, { base: string; light: string }> = {
   transport: { base: '#D97706', light: '#FEF3C7' },
@@ -151,6 +190,7 @@ export const accents: Record<AccentKey, { base: string; light: string }> = {
   vendorsExpenses: { base: '#EA580C', light: '#FDEBE0' },
   academics: { base: '#CA8A04', light: '#FBF1D2' },
   reports: { base: '#334155', light: '#E2E8F0' },
+  resources: { base: '#0F766E', light: '#CCFBF1' },
 };
 
 /**

@@ -290,8 +290,9 @@ export interface RunActions {
 
 /**
  * Which buttons and notes the run screen shows, matching what the server allows. A run with paid
- * salary can't be cancelled or recalculated once fully paid - but a legacy PAID run with no paid
- * lines moved no money, so it can be either.
+ * salary can't be cancelled, but it can always be recalculated: paid lines never change, and a
+ * recalculate is how staff left out of a fully paid run (a structure created late) get added and
+ * paid. A legacy PAID run with no paid lines moved no money, so it can be cancelled too.
  */
 export function runActions(run: RunState): RunActions {
   const future = run.paymentDateMin > run.paymentDateMax;
@@ -300,7 +301,7 @@ export function runActions(run: RunState): RunActions {
   return {
     futureMonth: future && !cancelled,
     process: run.status === 'DRAFT' && !future,
-    recalculate: !future && (payable || (run.status === 'PAID' && run.paidLineCount === 0)),
+    recalculate: !future && (payable || run.status === 'PAID'),
     cancel: !cancelled && run.paidLineCount === 0,
     runAgain: cancelled && !future,
     runAgainLater: cancelled && future,

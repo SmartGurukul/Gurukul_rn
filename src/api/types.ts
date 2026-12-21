@@ -6,17 +6,21 @@ export interface ApiResponse<T> {
   message: string | null;
 }
 
+/** The curriculum board a school, a student or a tutor book follows (workspace specs/ai-tutor-boards). */
+export type Board = 'CBSE' | 'ICSE';
+
 export interface School {
   id: string;
   name: string;
-  address: string;
+  /** Null for a school that signed up in the app and has not filled its profile in. */
+  address: string | null;
   city: string;
   state: string;
   pincode: string;
-  contactEmail: string;
+  contactEmail: string | null;
   contactPhone: string;
   principalName: string;
-  directorName: string;
+  directorName: string | null;
   bankAccountNumber: string | null;
   bankIfsc: string | null;
   bankAccountHolderName: string | null;
@@ -24,54 +28,79 @@ export interface School {
   latitude: number | null;
   longitude: number | null;
   geofenceRadiusMeters: number;
+  /** Staff may self check-in from phones whose fake-GPS device checks the app could not run (Expo Go). Off by default. */
+  allowUnverifiedSelfMark?: boolean;
   /** Short-lived presigned URL, null if no logo was uploaded (or storage isn't configured). */
   logoUrl: string | null;
   studentCount: number;
   classSectionCount: number;
   teacherCount: number;
+  /** Absent from an older server. */
+  board?: Board;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface SchoolUpdateRequest {
   name: string;
-  address: string;
+  address?: string | null;
   city: string;
   state: string;
   pincode: string;
-  contactEmail: string;
+  contactEmail?: string | null;
   contactPhone: string;
   principalName: string;
-  directorName: string;
+  directorName?: string | null;
   bankAccountNumber?: string;
   bankIfsc?: string;
   bankAccountHolderName?: string;
   upiVpaOverride?: string;
+  /** Leave out to keep the school's current board. */
+  board?: Board;
+  /**
+   * The school's `updatedAt` as this screen loaded it. The server refuses the save with 409
+   * `SCHOOL_PROFILE_CONFLICT` if anyone saved since, so a stale form never reverts the bank
+   * account or UPI ID families pay into.
+   */
+  expectedUpdatedAt?: string;
 }
 
 export interface SchoolLocationUpdateRequest {
   latitude: number;
   longitude: number;
   geofenceRadiusMeters: number;
+  /** Leave out to keep the school's current value. */
+  allowUnverifiedSelfMark?: boolean;
 }
 
 export interface SchoolRegistrationRequest {
   name: string;
-  address: string;
   city: string;
   state: string;
   pincode: string;
-  contactEmail: string;
-  contactPhone: string;
   principalName: string;
+  /** The principal's mobile: the OTP login for the first ADMIN account. */
   principalPhone: string;
-  directorName: string;
-  adminPhone: string;
+  /** From verifySignupOtp for that same mobile; the server requires it in production. Single use. */
+  signupToken?: string;
+  /** Everything below is optional - the in-app sign-up sends only the six fields above. */
+  address?: string;
+  contactEmail?: string;
+  /** Defaults to principalPhone on the server. */
+  contactPhone?: string;
+  directorName?: string;
+  /** A second, different phone creates a second ADMIN login (director/office). */
+  adminPhone?: string;
   adminUsername?: string;
   adminPassword?: string;
   latitude?: number;
   longitude?: number;
   geofenceRadiusMeters?: number;
+}
+
+export interface SignupOtpVerifyResponse {
+  signupToken: string;
+  expiresAt: string;
 }
 
 export interface SchoolSearchResult {
@@ -83,7 +112,10 @@ export interface SchoolSearchResult {
 
 export interface SchoolRegistrationResponse {
   school: School;
-  admin: LoginResponse;
+  /** The ADMIN session on the principal's phone - the one the sign-up signs in with. */
+  principal: LoginResponse;
+  /** Null when the registration gave no second (admin) phone. */
+  admin: LoginResponse | null;
 }
 
 export interface ClassSection {
@@ -138,6 +170,25 @@ export interface StudentRequest {
   classSectionId: string;
   admissionDate: string;
   status?: string;
+}
+
+export interface StudentBulkImportRowResult {
+  index: number;
+  name: string;
+  success: boolean;
+  /** Left alone: already enrolled (studentId is the existing student) or a repeat of an earlier row. */
+  skipped: boolean;
+  studentId: string | null;
+  error: string | null;
+}
+
+export interface StudentBulkImportResponse {
+  total: number;
+  succeeded: number;
+  failed: number;
+  /** Rows already enrolled or repeated in the batch - nobody is added twice. */
+  skipped: number;
+  results: StudentBulkImportRowResult[];
 }
 
 export interface StudentClassSectionUpdateRequest {
@@ -482,6 +533,14 @@ export interface DuplicateReferenceData {
   existingStudentName: string;
   existingAmount: number;
   existingTransactionDate: string;
+}
+
+/** What Send reminder did for one bill. */
+export interface FeeReminderResult {
+  /** Family members newly reminded: the linked parents, or the student's own login when none is linked. */
+  notifiedCount: number;
+  /** They were all already reminded about this bill today, so nothing new went out. */
+  alreadyRemindedToday: boolean;
 }
 
 /** Active students' open bills for one academic year (or 'ALL'); cancelled bills never count. */
@@ -890,6 +949,13 @@ export interface SubjectResult {
   excusedCount?: number;
   /** By date, then title. Missing from older servers: the per-assessment list is hidden. */
   assessments?: ReportCardAssessment[];
+  /**
+   * Mean percentage across classmates with a result in this subject. Null when this student is
+   * the only one, and missing from older servers - either way, no comparison is shown.
+   */
+  classAveragePercentage?: number | null;
+  /** This student minus the class mean, in percentage points. Null alongside a null average. */
+  deltaFromClassAverage?: number | null;
 }
 
 /** TERM: just the term's dates (attendanceFrom/To). TO_DATE: every record so far. */
@@ -912,6 +978,8 @@ export interface ReportCard {
   /** Assessments in this term with no mark for the student (blank and not marked absent). */
   missingMarksCount: number;
   attendancePercentage: number | null;
+  /** Class mean overall percentage. Null with no classmates; missing from older servers. */
+  classAveragePercentage?: number | null;
   published: boolean;
   publishedAt: string | null;
   // Missing from older servers.
@@ -1267,6 +1335,8 @@ export interface RegistrationSubmittedResponse {
 // once known, screens just bind to these types.
 export interface RegisterStudentRequest {
   registrationNumber: string;
+  /** The parent/guardian phone on the admission record: the proof that this is the student. */
+  parentContact: string;
   username: string;
   password: string;
 }
@@ -1343,6 +1413,19 @@ export interface OtpVerifyRequest {
   otp: string;
 }
 
+// Public (schoolless) student self-signup at the virtual Open School. An unknown phone creates a
+// student at the chosen grade; a known one just logs in. See the backend /auth/public/* endpoints.
+export interface PublicSignupRequest {
+  phone: string;
+  otp: string;
+  name: string;
+  grade: number;
+}
+
+export interface ChangeClassRequest {
+  grade: number;
+}
+
 // A phone number shared by siblings (or a teacher who is also a parent) resolves to more than one
 // profile - verify/select-profile/switch all use this same shape so the UI can render one card
 // component across the pre-login picker and the post-login "switch child" screen.
@@ -1382,6 +1465,9 @@ export interface SwitchProfileRequest {
   ownerId: string;
   refreshToken?: string;
 }
+
+/** The two staff roles an admin can assign from the app (drivers are made under Transport). */
+export type StaffRole = 'ADMIN' | 'TEACHER';
 
 export interface CredentialRequest {
   username: string;
@@ -1548,6 +1634,19 @@ export interface Message {
    * REST history always has null (it isn't stored), and older servers leave the key out.
    */
   aiNotice?: AiNotice | null;
+  /** On a live broadcast only: the id the sender passed with the send, so its app can match its pending bubble. */
+  clientMessageId?: string | null;
+  /** App-only: a send of ours the server has not confirmed yet, or one it refused or that was lost. */
+  localStatus?: 'pending' | 'failed';
+  /** App-only: the server's reason when it refused the send; null when the send just timed out. */
+  localError?: string | null;
+}
+
+/** Sent to the sender alone (/user/queue/errors) when a message sent over STOMP was refused. */
+export interface ChatSendError {
+  conversationId: string;
+  clientMessageId: string | null;
+  message: string;
 }
 
 /**
@@ -1795,6 +1894,19 @@ export interface QuizReviewItem {
   /** Null when the student didn't answer it. */
   selectedOption: QuizOption | null;
   correct: boolean;
+  /**
+   * Why each option is right or wrong. Practice review only, and null there too until the
+   * question's four have been written - ask for them with explainPracticeQuestion.
+   */
+  rationales?: OptionRationales | null;
+}
+
+/** One line per option saying why it is right or wrong. All four arrive together or not at all. */
+export interface OptionRationales {
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
 }
 
 export interface BankQuestionInput {
@@ -1886,6 +1998,74 @@ export interface PracticeSessionResponse {
   myAnsweredQuestionIds: string[];
   /** Null while ACTIVE; filled once the session is COMPLETED. */
   review?: QuizReviewItem[] | null;
+}
+
+export interface ChapterBreakdown {
+  chapterId: string;
+  chapterNumber: number;
+  /** "12. Friction" */
+  chapterLabel: string;
+  answered: number;
+  correct: number;
+  percentCorrect: number;
+  /**
+   * Too few answers here to read anything into the percentage - show the count, not a verdict.
+   * Two questions make 50% out of a single slip.
+   */
+  lowConfidence: boolean;
+}
+
+export interface MissedQuestion {
+  questionId: string;
+  questionText: string;
+  chapterLabel: string | null;
+  selectedAnswer: string | null;
+  correctAnswer: string | null;
+}
+
+export interface PracticeAnalysis {
+  sessionId: string;
+  subjectName: string;
+  completed: boolean;
+  answered: number;
+  correct: number;
+  percentCorrect: number;
+  /** Every chapter answered in, strongest first. */
+  chapters: ChapterBreakdown[];
+  strengths: ChapterBreakdown[];
+  focusAreas: ChapterBreakdown[];
+  missedQuestions: MissedQuestion[];
+  /** Answered questions with no chapter: counted in the score, absent from the breakdown. */
+  untaggedAnswered: number;
+}
+
+export interface RoadmapStep {
+  order: number;
+  chapterId: string;
+  chapterNumber: number;
+  chapterLabel: string;
+  /** Null when the student has not been tested on this chapter yet. */
+  percentCorrect: number | null;
+  reason: string;
+  /** Groundwork for a later chapter the student is finding hard. */
+  prerequisite: boolean;
+}
+
+export interface StudyNote {
+  chapterId: string;
+  chapterLabel: string;
+  guidance: string;
+  suggestedActions: string[];
+}
+
+export interface PracticeStudyPlan {
+  sessionId: string;
+  subjectName: string;
+  roadmap: RoadmapStep[];
+  /** Empty when the AI assistant is unavailable; the roadmap above still stands. */
+  studyNotes: StudyNote[];
+  /** Why the notes are missing, when they are. Null when everything is present. */
+  notesUnavailableReason: string | null;
 }
 
 export interface SubmitPracticeAnswerRequest {
@@ -2842,4 +3022,559 @@ export interface ReceiptView {
 export interface ReversalResult {
   original: LedgerTransaction;
   reversal: LedgerTransaction;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Resource Hub: a class section's subjects with their NCERT books, chapters, topics and videos.
+// Served by GET /api/v1/class-sections/{id}/resources; see the Student Resource Hub PRD.
+// ---------------------------------------------------------------------------------------------
+
+export interface ResourceVideo {
+  mediaId: string;
+  /** Plain https link on the curriculum media bucket, playable as is. */
+  url: string;
+  language: string;
+  durationSec: number | null;
+  posterUrl: string | null;
+}
+
+export interface ResourceTopic {
+  topicId: string;
+  /** The printed section number ("1.2"), or null for books whose headings are not numbered. */
+  number: string | null;
+  title: string;
+  video: ResourceVideo | null;
+}
+
+export interface ResourceChapter {
+  chapterId: string;
+  /** The school's own row for this chapter (the hide flag lives there); null until pre-filled. */
+  syllabusChapterId: string | null;
+  number: number;
+  title: string;
+  /** Group label inside readers, e.g. "Prose" / "Poetry". */
+  section: string | null;
+  /** Hidden by the school. Students never receive hidden chapters; staff see them flagged. */
+  hidden: boolean;
+  pdfUrl: string | null;
+  questionCount: number;
+  /** A whole-chapter video, when one is published. */
+  video: ResourceVideo | null;
+  topics: ResourceTopic[];
+}
+
+export type CurriculumEdition = 'ncf2023' | 'current' | 'legacy';
+
+export interface ResourceBook {
+  bookCode: string;
+  bookTitle: string;
+  edition: CurriculumEdition;
+  chapters: ResourceChapter[];
+}
+
+export interface ResourceSubject {
+  subjectId: string;
+  subjectName: string;
+  subjectCode: string;
+  teacherName: string | null;
+  /** Null until an admin links this school subject to an NCERT subject; books are then empty. */
+  curriculumSubjectKey: string | null;
+  curriculumSubjectName: string | null;
+  books: ResourceBook[];
+  /** The chapter (a `chapterId` from `books`) a teacher marked as being taught in class now; absent from an older server. */
+  teachingNowChapterId?: string | null;
+  /** When it was marked (ISO instant). */
+  teachingNowSince?: string | null;
+}
+
+/** PUT /api/v1/class-sections/{sectionId}/subjects/{subjectId}/teaching-now */
+export interface TeachingNow {
+  subjectId: string;
+  chapterId: string | null;
+  since: string | null;
+}
+
+export interface SectionResources {
+  classSectionId: string;
+  className: string;
+  section: string;
+  grade: number | null;
+  generatedAt: string;
+  subjects: ResourceSubject[];
+}
+
+export interface CurriculumSubjectRef {
+  key: string;
+  nameEn: string;
+}
+
+export interface CurriculumSuggestion extends CurriculumSubjectRef {
+  nameHi: string | null;
+  /** 0 to 1, best first. */
+  score: number;
+}
+
+export interface CurriculumSuggestions {
+  current: CurriculumSubjectRef | null;
+  suggestions: CurriculumSuggestion[];
+  allSubjects: CurriculumSubjectRef[];
+}
+
+export interface SubjectCurriculumResult {
+  subjectId: string;
+  curriculumSubjectKey: string | null;
+  chaptersPrefilled: number;
+}
+
+export interface SyllabusChapterHidden {
+  id: string;
+  chapterNumber: number;
+  title: string;
+  hidden: boolean;
+}
+
+// ---------------------------------------------------------------------------------------------
+// AI Tutor (workspace specs/ai-tutor-preview/contract.md)
+// ---------------------------------------------------------------------------------------------
+
+export type TutorPlan = 'TRIAL' | 'YEARLY' | 'GRANT';
+export type TutorSessionMode = 'TEXT' | 'VOICE';
+export type TutorSessionStatus = 'PLANNED' | 'ACTIVE' | 'CLOSED' | 'ABANDONED';
+export type TutorStage = 'RECAP' | 'TEACH' | 'PRACTICE' | 'CLOSE';
+
+export interface TutorEntitlement {
+  id: string;
+  studentId: string;
+  plan: TutorPlan;
+  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+  sessionsTotal: number | null;
+  sessionsUsed: number;
+  /** Null when unlimited. */
+  sessionsRemaining: number | null;
+  startsAt: string;
+  expiresAt: string | null;
+  source: 'ADMIN_GRANT' | 'PAYMENT';
+  note: string | null;
+  usable: boolean;
+}
+
+export interface TutorAccess {
+  studentId: string;
+  allowed: boolean;
+  /** no_entitlement, no_sessions_left, not_active; null when allowed. */
+  reason: 'no_entitlement' | 'no_sessions_left' | 'not_active' | 'not_available' | null;
+  entitlement: TutorEntitlement | null;
+  history: TutorEntitlement[];
+  /** True when the server has a speech-to-text provider; the mic shows only then. */
+  voiceInputAvailable?: boolean;
+  /** True when the server can read the tutor's replies aloud in a natural voice (POST /tutor/speak). */
+  naturalVoiceAvailable?: boolean;
+}
+
+/** The student's own tutor character (workspace specs/ai-tutor-companion). */
+export type TutorCompanionLook = 'VIOLET' | 'TEAL' | 'CORAL' | 'SUNNY';
+export type TutorCompanionPersonality = 'CHEERFUL' | 'CALM' | 'FUNNY';
+
+export interface TutorCompanionProfile {
+  name: string;
+  look: TutorCompanionLook;
+  personality: TutorCompanionPersonality;
+  createdAt: string;
+}
+
+export interface TutorCompanionMemory {
+  summary: string;
+  sessionsCovered: number;
+  updatedAt: string;
+}
+
+export interface TutorSuggestedChapter {
+  chapterId: string;
+  chapterTitle: string;
+  bookTitle: string;
+  subjectName: string;
+  /** The open session on this chapter, when there is one. */
+  activeSessionId: string | null;
+  /** Why this chapter: an open session, the chapter being taught in class, or the last one studied. Absent from an older server. */
+  reason?: 'ACTIVE' | 'IN_CLASS' | 'LAST' | null;
+}
+
+/** One chapter the student's class is on now (GET /api/v1/tutor/me/today). */
+export interface TutorTodayLesson {
+  subjectId: string;
+  subjectName: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  bookTitle: string;
+  ingested: boolean;
+  mastery: number | null;
+  /** When the teacher marked it (ISO instant). */
+  since: string;
+  periodNumber: number | null;
+  /** True when the subject is on today's timetable; those come first. */
+  today: boolean;
+  activeSessionId: string | null;
+}
+
+export interface TutorToday {
+  /** YYYY-MM-DD */
+  date: string;
+  lessons: TutorTodayLesson[];
+}
+
+/** POST /api/v1/tutor/speak */
+export interface TutorSpeech {
+  audioBase64: string;
+  /** 'audio/mpeg' */
+  mimeType: string;
+}
+
+/** The companion home: character (null until hatched), streak, memory and what to do next. */
+export interface TutorCompanionHome {
+  companion: TutorCompanionProfile | null;
+  /** Consecutive days (IST) with a closed session, ending today or yesterday. */
+  streakDays: number;
+  sessionsThisWeek: number;
+  lastSessionAt: string | null;
+  memory: TutorCompanionMemory | null;
+  suggestedChapter: TutorSuggestedChapter | null;
+  /** One line in the companion's voice for today. */
+  checkIn: string;
+}
+
+/** One line of the open conversation with the companion (workspace specs/ai-tutor-companion-chat). */
+export interface TutorChatCitation {
+  bookTitle: string;
+  chapterTitle: string;
+}
+
+export interface TutorChatMessage {
+  id: string;
+  role: 'STUDENT' | 'COMPANION';
+  content: string;
+  createdAt: string;
+  citations: TutorChatCitation[];
+}
+
+/** A page of the chat thread, oldest first. The server adds the day's greeting as the newest COMPANION line. */
+export interface TutorChatThread {
+  companion: TutorCompanionProfile | null;
+  messages: TutorChatMessage[];
+  /** True when older messages exist before the first one here. */
+  hasMore: boolean;
+  suggestedChapter: TutorSuggestedChapter | null;
+}
+
+export interface TutorChatReply {
+  studentMessage: TutorChatMessage;
+  reply: TutorChatMessage;
+  suggestedChapter: TutorSuggestedChapter | null;
+}
+
+export interface TutorCompanionSaveRequest {
+  name: string;
+  look: TutorCompanionLook;
+  personality: TutorCompanionPersonality;
+}
+
+export interface TutorChapterOption {
+  chapterId: string;
+  bookCode: string;
+  bookTitle: string;
+  subjectKey: string;
+  subjectName: string;
+  chapterNumber: number;
+  title: string;
+  topicCount: number;
+  /** False until ops has ingested the chapter's textbook; a session cannot start on it. */
+  ingested: boolean;
+  /** 0 to 1 over the chapter's topics the student has attempted; null before any. */
+  mastery: number | null;
+  lastSessionAt: string | null;
+}
+
+export interface TutorChaptersResponse {
+  grade: number | null;
+  /** The board the chapters are from (the student's own, else the school's). Absent from an older server. */
+  board?: Board;
+  chapters: TutorChapterOption[];
+}
+
+export interface TutorCitation {
+  chunkId: string;
+  /** Ready to show: "Chapter 1 Chemical Reactions and Equations, section 1.1 ..., p. 6". */
+  citation: string;
+  chapterId: string;
+  topicId: string | null;
+  pageFrom: number | null;
+}
+
+export interface TutorTurnView {
+  id: string;
+  seq: number;
+  role: 'STUDENT' | 'TUTOR' | 'SYSTEM';
+  stage: TutorStage | null;
+  content: string;
+  citations: TutorCitation[];
+  topicId: string | null;
+  createdAt: string;
+  latencyMs: number | null;
+  /**
+   * Phase 2 hint ladder (specs/ai-tutor-adaptive): 0 none, 1 "what made you think that", 2 a hint
+   * from the passage, 3 a worked step, 4 the answer. Absent from older servers.
+   */
+  hintLevel?: number;
+  /** The knowledge point this turn is about; absent from older servers. */
+  knowledgePointId?: string | null;
+}
+
+export interface TutorPlanView {
+  focusTopicId: string | null;
+  focusTopicTitle: string | null;
+  recapQuestions: string[];
+  steps: string[];
+  practice: string[];
+  /** Phase 2: the knowledge points the plan targets; absent from older servers. */
+  focusPointIds?: string[];
+  /** One short board line per step, in step order; may be shorter or absent for older sessions. */
+  board?: string[];
+}
+
+// Phase 2: knowledge map, diagnostic and hint ladder (workspace specs/ai-tutor-adaptive/spec.md)
+
+export interface TutorKnowledgePoint {
+  id: string;
+  topicId: string;
+  title: string;
+  /** One sentence in student language. */
+  description: string;
+  prerequisiteIds: string[];
+  /** 0 to 1, or null before the student has met the point. */
+  mastery: number | null;
+  attempts: number;
+  /** Names of the misconceptions the student has shown on this point, newest last. */
+  misconceptions: string[];
+}
+
+/** GET /api/v1/tutor/chapters/{chapterId}/map */
+/** A teachable topic of a chapter, with the student's average mastery across its points. */
+export interface TutorChapterTopic {
+  topicId: string;
+  /** The topic number as printed in the book, e.g. "1.2"; null when unnumbered. */
+  number: string | null;
+  title: string;
+  /** 0 to 1, averaged over the topic's attempted points; null before any attempt. */
+  mastery: number | null;
+  pointCount: number;
+}
+
+export interface TutorChapterMap {
+  chapterId: string;
+  /** Teachable topics in book order (the topic journey); may be empty for an unmapped chapter. */
+  topics: TutorChapterTopic[];
+  points: TutorKnowledgePoint[];
+}
+
+export interface TutorDiagnosticOption {
+  key: string;
+  text: string;
+}
+
+export interface TutorDiagnosticItem {
+  id: string;
+  pointId: string;
+  stem: string;
+  /** The correct option is not marked; the server scores the answers. */
+  options: TutorDiagnosticOption[];
+}
+
+export interface TutorDiagnostic {
+  items: TutorDiagnosticItem[];
+}
+
+export interface TutorDiagnosticAnswer {
+  itemId: string;
+  key: string;
+}
+
+export interface TutorDiagnosticItemResult {
+  itemId: string;
+  correct: boolean;
+  /** The misconception a wrong option names; null when correct or unknown. */
+  misconception: string | null;
+  /** A one-line hint that addresses the misconception; null when correct. */
+  remediation: string | null;
+}
+
+/** POST /api/v1/tutor/sessions/{id}/diagnostic */
+export interface TutorDiagnosticResult {
+  results: TutorDiagnosticItemResult[];
+  /** The first TEACH turn, generated from the re-targeted plan. */
+  turn: TutorTurnView;
+  stage: TutorStage;
+}
+
+export interface TutorMisconception {
+  name: string;
+  pointTitle: string;
+  chapterTitle: string;
+  seenAt: string;
+  resolved: boolean;
+}
+
+export interface TutorSessionView {
+  id: string;
+  studentId: string;
+  chapterId: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  bookTitle: string;
+  mode: TutorSessionMode;
+  status: TutorSessionStatus;
+  stage: TutorStage | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  turnCount: number;
+  plan: TutorPlanView | null;
+  turns: TutorTurnView[];
+  /**
+   * Phase 2: the 3-to-5-item quick check a new session opens with; null (or absent on older
+   * servers) when there is nothing to ask. Only POST /sessions carries it.
+   */
+  diagnostic?: TutorDiagnostic | null;
+  /** 0-based step being taught; equals stepCount when every step is done. Absent from an older server. */
+  stepIndex?: number;
+  stepCount?: number;
+  summary: string | null;
+  parentNote: string | null;
+  xpAwarded: number | null;
+  flaggedReason: string | null;
+}
+
+export interface TutorTurnResult {
+  turn: TutorTurnView;
+  stage: TutorStage;
+  status: TutorSessionStatus;
+  /** Guard or syllabus notice to show above the reply, when there is one. */
+  notice: string | null;
+  /** True when the tutor closed the session with this reply. */
+  sessionEnded: boolean;
+  /** Phase 2 hint ladder level of this reply (0..4); absent from older servers. */
+  hintLevel?: number;
+  /** Phase 2: the knowledge point the reply is about; absent from older servers. */
+  knowledgePointId?: string | null;
+  /** The lesson step after this turn; absent from an older server. */
+  stepIndex?: number;
+  stepCount?: number;
+}
+
+export interface TutorSessionSummary {
+  id: string;
+  chapterId: string;
+  chapterTitle: string;
+  bookTitle: string;
+  mode: TutorSessionMode;
+  status: TutorSessionStatus;
+  startedAt: string | null;
+  endedAt: string | null;
+  turnCount: number;
+  minutes: number | null;
+  summary: string | null;
+  parentNote: string | null;
+}
+
+export interface TutorSessionList {
+  sessions: TutorSessionSummary[];
+}
+
+export interface TutorTranscription {
+  text: string;
+  provider: string;
+}
+
+export interface TutorQuizOption {
+  id: string;
+  text: string;
+}
+
+export interface TutorQuizQuestion {
+  id: string;
+  text: string;
+  options: TutorQuizOption[];
+}
+
+export interface TutorQuizWeekly {
+  quizId: string;
+  chapterId: string;
+  chapterTitle: string;
+  /** True when this week's quiz was already answered; then score and total are set and questions is empty. */
+  answered: boolean;
+  score: number | null;
+  total: number | null;
+  questions: TutorQuizQuestion[];
+}
+
+export interface TutorQuizAnswersRequest {
+  quizId: string;
+  answers: { questionId: string; optionId: string }[];
+}
+
+export interface TutorQuizResult {
+  score: number;
+  total: number;
+  perTopic: { topicId: string; title: string; correct: number; total: number }[];
+  masteryUpdated: boolean;
+}
+
+export interface TutorTopicMastery {
+  topicId: string;
+  topicNumber: string | null;
+  title: string;
+  mastery: number | null;
+  attempts: number;
+  lastSeenAt: string | null;
+}
+
+export interface TutorChapterMastery {
+  chapterId: string;
+  chapterNumber: number;
+  title: string;
+  bookTitle: string;
+  mastery: number | null;
+  sessions: number;
+  topics: TutorTopicMastery[];
+  /** Phase 2: knowledge points at mastery ≥ 0.6 (the server's mastered line), out of the chapter's active points; absent from older servers. */
+  pointsMastered?: number;
+  pointsTotal?: number;
+}
+
+export interface TutorReport {
+  studentId: string;
+  studentName: string;
+  access: {
+    allowed: boolean;
+    reason: string | null;
+    plan: TutorPlan | null;
+    sessionsRemaining: number | null;
+    expiresAt: string | null;
+  };
+  week: {
+    start: string;
+    end: string;
+    sessions: number;
+    minutes: number;
+    quizScore: { score: number; total: number } | null;
+  };
+  total: { sessions: number; minutes: number; firstSessionAt: string | null };
+  conceptsThisWeek: { topicId: string; title: string; chapterTitle: string; mastery: number | null }[];
+  strengths: { topicId: string; title: string; mastery: number }[];
+  gaps: { topicId: string; title: string; mastery: number }[];
+  nextPlan: string | null;
+  chapters: TutorChapterMastery[];
+  quizTrend: { weekStart: string; score: number; total: number }[];
+  recentSessions: TutorSessionSummary[];
+  profileSummary: string | null;
+  /** Phase 2: misconceptions the diagnostic or the chat revealed, newest first; absent from older servers. */
+  misconceptions?: TutorMisconception[];
 }

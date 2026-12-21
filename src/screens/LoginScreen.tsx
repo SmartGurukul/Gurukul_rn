@@ -1,15 +1,17 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useKeyboardInset } from '../hooks/useKeyboardInset';
 
 import { login } from '../api/auth';
 import { setAuthSession } from '../api/client';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Logo } from '../components/Logo';
+import { VioletHero } from '../components/VioletHero';
 import LabeledInput from '../components/LabeledInput';
-import { gradients, colors, radius, shadow, softShadow, spacing } from '../theme/colors';
+import { colors, radius, softShadow, spacing } from '../theme/colors';
 import type { Session } from '../api/authStorage';
 import { getErrorMessage } from '../api/errorMessage';
 
@@ -23,6 +25,7 @@ interface Props {
 export default function LoginScreen({ schoolId, onBack, onLoggedIn, onRegister }: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -46,18 +49,23 @@ export default function LoginScreen({ schoolId, onBack, onLoggedIn, onRegister }
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={gradients.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <VioletHero style={styles.hero}>
         <Pressable onPress={onBack} style={styles.backButton}>
           <Text style={styles.backText}>←</Text>
         </Pressable>
         <View style={[styles.languageSwitchWrapper, { top: insets.top + spacing.xs }]}>
           <LanguageSwitch />
         </View>
-        <Logo width={160} onDarkBackground />
+        <Logo width={160} />
         <Text style={styles.subtitle}>{t('auth.signInSubtitle')}</Text>
-      </LinearGradient>
+      </VioletHero>
 
-      <View style={styles.form}>
+      <ScrollView
+        style={styles.formScroll}
+        contentContainerStyle={[styles.form, { paddingBottom: spacing.xl + keyboardInset }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <LabeledInput label={t('auth.username')} value={username} onChangeText={setUsername} autoCapitalize="none" />
         <LabeledInput label={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry />
 
@@ -80,7 +88,7 @@ export default function LoginScreen({ schoolId, onBack, onLoggedIn, onRegister }
             <Text style={styles.linkText}>{t('auth.newHereCreateAccount')}</Text>
           </Pressable>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -93,7 +101,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
-    ...shadow,
   },
   backButton: {
     position: 'absolute',
@@ -102,16 +109,17 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { color: colors.white, fontSize: 18, fontWeight: '700' },
+  backText: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
   languageSwitchWrapper: {
     position: 'absolute',
     right: spacing.lg,
   },
-  subtitle: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 4 },
+  subtitle: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
+  formScroll: { flex: 1 },
   form: { padding: spacing.lg, paddingTop: spacing.xl },
   error: { color: colors.error, marginBottom: spacing.md },
   pendingNotice: { color: colors.warning, fontWeight: '600' },

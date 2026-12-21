@@ -80,12 +80,13 @@ export function CallHistoryScreen({ navigation }: Props) {
         )}
         {error && <ErrorNotice message={error} />}
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={logs}
           keyExtractor={(log) => log.id}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerLoader} color={colors.primary} /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerLoader} color={colors.primary} /> : undefined}
           ListEmptyComponent={
             loading ? (
               <ActivityIndicator color={colors.primary} />

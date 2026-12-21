@@ -70,6 +70,7 @@ export function ClassmatesScreen({ navigation }: Props) {
         {loading && <ActivityIndicator color={colors.primary} style={styles.loading} />}
 
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={visible}
           keyExtractor={(item) => item.id}
@@ -78,7 +79,7 @@ export function ClassmatesScreen({ navigation }: Props) {
               <Text style={styles.empty}>
                 {error ? 'Could not load classmates.' : query ? 'No match found.' : 'No classmates found.'}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('StudentDetail', { student: item })}>

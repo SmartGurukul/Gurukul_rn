@@ -2,7 +2,7 @@ import { Client, type IMessage } from '@stomp/stompjs';
 
 import { BASE_URL, ensureFreshAccessToken, getAuthToken } from './client';
 import { createSubscriptionRegistry, type AddOptions } from './subscriptionRegistry';
-import type { Announcement, ChatUpdateFrame, Message } from './types';
+import type { Announcement, ChatSendError, ChatUpdateFrame, Message } from './types';
 
 const WS_URL = BASE_URL.replace(/^http/, 'ws') + '/ws/websocket';
 
@@ -16,10 +16,20 @@ let connecting: Promise<Client> | null = null;
  */
 const registry = createSubscriptionRegistry();
 const reconnectListeners = new Set<() => void>();
+/** Callers waiting for a client that is active (reconnecting) but not connected right now. */
+const connectWaiters = new Set<(client: Client) => void>();
+
+/** Heartbeats both ways: a dead TCP connection is noticed within about twice this, not minutes later. */
+export const HEARTBEAT_MS = 10 * 1000;
+/** How long a send waits for the socket to (re)connect before it is reported as not sent. */
+export const SEND_CONNECT_TIMEOUT_MS = 10 * 1000;
 
 /** Exported so callSocket.ts can share this one connection instead of opening a second WebSocket. */
 export function ensureClient(schoolId: string): Promise<Client> {
-  if (client && client.active) return Promise.resolve(client);
+  if (client && client.connected) return Promise.resolve(client);
+  // Active but not connected: stompjs is between attempts. Publishing now would throw, so wait for
+  // the connect it is working towards.
+  if (client && client.active) return new Promise((resolve) => connectWaiters.add(resolve));
   if (connecting) return connecting;
 
   connecting = new Promise((resolve, reject) => {
@@ -42,9 +52,13 @@ export function ensureClient(schoolId: string): Promise<Client> {
       forceBinaryWSFrames: true,
       appendMissingNULLonIncoming: true,
       reconnectDelay: 3000,
+      heartbeatIncoming: HEARTBEAT_MS,
+      heartbeatOutgoing: HEARTBEAT_MS,
       onConnect: () => {
         connecting = null;
         registry.resubscribeAll(next);
+        connectWaiters.forEach((waiter) => waiter(next));
+        connectWaiters.clear();
         if (reportNextConnect) {
           // Frames sent while the socket was down are lost; listeners refetch what they show.
           reconnectListeners.forEach((listener) => {
@@ -171,17 +185,62 @@ export interface SendMessageAttachment {
   attachmentFileName: string;
 }
 
+/**
+ * Publishes one message. STOMP has no reply: the server's copy comes back on the conversation's
+ * topic with the same `clientMessageId`, and a refusal comes on the sender's error queue
+ * (`subscribeToSendErrors`) with it. Rejects when the socket is not connected within
+ * SEND_CONNECT_TIMEOUT_MS - the frame was never sent.
+ */
 export async function sendMessage(
   schoolId: string,
   conversationId: string,
   content: string,
-  attachment?: SendMessageAttachment
+  attachment?: SendMessageAttachment,
+  clientMessageId?: string
 ) {
-  const activeClient = await ensureClient(schoolId);
+  const activeClient = await withTimeout(ensureClient(schoolId), SEND_CONNECT_TIMEOUT_MS);
   activeClient.publish({
     destination: `/app/conversations/${conversationId}/messages`,
-    body: JSON.stringify({ content: content || undefined, ...attachment }),
+    body: JSON.stringify({ content: content || undefined, ...attachment, clientMessageId }),
   });
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Not connected')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+/**
+ * This login's own send errors (any conversation). Guarded: a server from before send errors
+ * refuses the destination, which ends the socket once; the subscription is then dropped rather
+ * than retried every reconnect.
+ */
+export function subscribeToSendErrors(
+  schoolId: string,
+  onError: (error: ChatSendError) => void,
+  options?: SubscribeOptions
+): () => void {
+  return subscribeKept(
+    schoolId,
+    '/user/queue/errors',
+    (frame) => {
+      const parsed: unknown = JSON.parse(frame.body);
+      if (!parsed || typeof parsed !== 'object' || typeof (parsed as ChatSendError).message !== 'string') return;
+      onError(parsed as ChatSendError);
+    },
+    { ...options, guarded: true }
+  );
 }
 
 function subscribeToDestination(

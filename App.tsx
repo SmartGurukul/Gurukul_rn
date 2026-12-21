@@ -10,10 +10,11 @@ import { ParentNavigator } from './src/navigation/ParentNavigator';
 import { DriverNavigator } from './src/navigation/DriverNavigator';
 import { navigationRef } from './src/navigation/navigationRef';
 import { colors } from './src/theme/colors';
+import { useAppFonts } from './src/theme/typography';
 import { SchoolContext } from './src/context/SchoolContext';
 import { AuthContext } from './src/context/AuthContext';
 import { ToastProvider, useToast } from './src/context/ToastContext';
-import { getStoredSchoolId, setStoredSchoolId } from './src/api/schoolStorage';
+import { clearStoredSchoolId, getStoredSchoolId, setStoredSchoolId } from './src/api/schoolStorage';
 import { getStoredSession, setStoredSession, clearStoredSession, type Session } from './src/api/authStorage';
 import {
   getAuthToken,
@@ -25,15 +26,20 @@ import {
   setAuthSession,
 } from './src/api/client';
 import { disconnectChatSocket } from './src/api/chatSocket';
+import { loadServerUrlOverride } from './src/api/serverUrl';
 import { IncomingCallOverlay } from './src/components/IncomingCallOverlay';
 import { usePushNotifications } from './src/hooks/usePushNotifications';
 import { endSessionOnServer } from './src/push/pushLogout';
 import type { AuthProfile, SchoolSearchResult } from './src/api/types';
 import { initI18n } from './src/i18n';
 import { trackTokenFromUrl } from './src/transport/trackLink';
+import { phoneLookupOutcome } from './src/utils/phoneLogin';
 import { TrackLinkView } from './src/screens/transport/TrackLinkView';
-import WelcomeScreen from './src/screens/WelcomeScreen';
-import SchoolSearchScreen from './src/screens/SchoolSearchScreen';
+import PhoneEntryScreen from './src/screens/PhoneEntryScreen';
+import ServerSettingsScreen from './src/screens/ServerSettingsScreen';
+import PublicSignupScreen from './src/screens/PublicSignupScreen';
+import { PUBLIC_SCHOOL_ID } from './src/config/publicSchool';
+import SchoolPickScreen from './src/screens/SchoolPickScreen';
 import SchoolSetupScreen from './src/screens/SchoolSetupScreen';
 import OtpLoginScreen from './src/screens/OtpLoginScreen';
 import ProfileSelectScreen from './src/screens/ProfileSelectScreen';
@@ -45,10 +51,13 @@ import RegisterParentScreen from './src/screens/RegisterParentScreen';
 import RegistrationSubmittedScreen from './src/screens/RegistrationSubmittedScreen';
 
 type PreAuthStep =
-  | { name: 'welcome' }
-  | { name: 'search' }
+  | { name: 'phone' }
+  // AI Tutor (student): preview bundles can point the app at another server.
+  | { name: 'server' }
+  | { name: 'publicSignup'; phone: string }
+  | { name: 'pickSchool'; phone: string; schools: SchoolSearchResult[] }
   | { name: 'register' }
-  | { name: 'otpLogin'; schoolId: string; schoolName?: string }
+  | { name: 'otpLogin'; schoolId: string; schoolName?: string; autoSend?: boolean }
   | { name: 'profileSelect'; schoolId: string; schoolName?: string; selectionToken: string; profiles: AuthProfile[] }
   | { name: 'passwordLogin'; schoolId: string; schoolName?: string }
   | { name: 'roleSelect'; schoolId: string; schoolName?: string }
@@ -72,8 +81,12 @@ function SessionExpiredToast({ notice }: { notice: number }) {
 export default function App() {
   const [schoolId, setSchoolId] = useState<string | null | undefined>(undefined);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [preAuthStep, setPreAuthStep] = useState<PreAuthStep>({ name: 'welcome' });
+  const [preAuthStep, setPreAuthStep] = useState<PreAuthStep>({ name: 'phone' });
+  // The number the first screen looked up and the schools that know it. Locks the number on the
+  // OTP screen and decides where "back" goes from there (the pick when there were several).
+  const [phoneLogin, setPhoneLogin] = useState<{ phone: string; schools: SchoolSearchResult[] } | null>(null);
   const [i18nReady, setI18nReady] = useState(false);
+  const fontsReady = useAppFonts();
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(0);
   // A WhatsApp "track the bus" link opened in the app (App Links) - shown over whatever is open,
   // signed in or not, since the link itself grants access.
@@ -94,13 +107,10 @@ export default function App() {
     initI18n().then(() => setI18nReady(true));
   }, []);
 
+  // The stored school keeps a signed-in session attached to its school across restarts. It no
+  // longer chooses the login screen: that starts from the phone number, which finds the school.
   useEffect(() => {
-    getStoredSchoolId().then((storedSchoolId) => {
-      setSchoolId(storedSchoolId);
-      if (storedSchoolId) {
-        setPreAuthStep({ name: 'otpLogin', schoolId: storedSchoolId });
-      }
-    });
+    getStoredSchoolId().then(setSchoolId);
   }, []);
 
   // The client module owns the live session once it's set (it rotates the tokens on every silent
@@ -118,6 +128,9 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
+      // A preview bundle's saved server override must apply before the first request (the session
+      // refresh below). It never throws, and the app starts on the default server when it fails.
+      await loadServerUrlOverride().catch(() => null);
       const stored = await getStoredSession().catch(() => null);
       if (!stored) {
         setSession(null);
@@ -157,7 +170,8 @@ export default function App() {
     setAuthSession(null);
     clearStoredSession();
     setSession(null);
-    setPreAuthStep(schoolId ? { name: 'otpLogin', schoolId } : { name: 'welcome' });
+    setPhoneLogin(null);
+    setPreAuthStep({ name: 'phone' });
   };
 
   const handleLogout = () => {
@@ -169,8 +183,11 @@ export default function App() {
   };
 
   // Several requests can fail on the same dead session at once - only the first one logs out.
+  // The server already ended this session, but the phone still needs unbinding from the
+  // family's pushes: logout accepts the dead refresh token as proof of which login it was.
   const handleSessionExpired = () => {
     if (!getAuthToken()) return;
+    endSessionOnServer({ accessToken: getAuthToken(), refreshToken: getRefreshToken(), schoolId });
     endSession();
     setSessionExpiredNotice((n) => n + 1);
   };
@@ -188,41 +205,82 @@ export default function App() {
     setSession(next);
   };
 
-  const handleSchoolSelected = (school: SchoolSearchResult) => {
+  // The number is known to be on file at this school, so the code goes out as the screen opens.
+  const openOtpLogin = (school: SchoolSearchResult) => {
     setSchoolId(school.id);
     // Persist it like SchoolSetupScreen does - otherwise an app restart has a stored session but no
     // school, and drops the user back on the pre-login screens.
     setStoredSchoolId(school.id);
-    setPreAuthStep({ name: 'otpLogin', schoolId: school.id, schoolName: school.name });
+    setPreAuthStep({ name: 'otpLogin', schoolId: school.id, schoolName: school.name, autoSend: true });
   };
 
-  const handleRegistered = (newSchoolId: string, admin: Session) => {
+  // A number on file at no school becomes a schoolless (public) student under the virtual Open
+  // School. Persist that school id up front, exactly like openOtpLogin, so a restart mid-signup
+  // still has a school to land on.
+  const openPublicSignup = (phone: string) => {
+    setSchoolId(PUBLIC_SCHOOL_ID);
+    setStoredSchoolId(PUBLIC_SCHOOL_ID);
+    setPreAuthStep({ name: 'publicSignup', phone });
+  };
+
+  // One school goes straight to its OTP, code already on its way; several ask which. A number
+  // registered nowhere never gets here - the screen handles it.
+  const handlePhoneSchools = (phone: string, schools: SchoolSearchResult[]) => {
+    setPhoneLogin({ phone, schools });
+    const outcome = phoneLookupOutcome(schools);
+    if (outcome.kind === 'single') openOtpLogin(outcome.school);
+    else if (outcome.kind === 'choose') setPreAuthStep({ name: 'pickSchool', phone, schools });
+  };
+
+  // The sign-up hands back the principal's ADMIN session (the phone they typed), so they land on
+  // the home screen signed in and the OTP login afterwards goes to the same number.
+  const handleRegistered = (newSchoolId: string, principal: Session) => {
     setSchoolId(newSchoolId);
-    handleLoggedIn(admin);
+    handleLoggedIn(principal);
   };
 
-  const loading = schoolId === undefined || session === undefined || !i18nReady;
+  const loading = schoolId === undefined || session === undefined || !i18nReady || !fontsReady;
 
   const renderPreAuth = () => {
     switch (preAuthStep.name) {
-      case 'welcome':
+      case 'phone':
         return (
-          <WelcomeScreen
-            onFindSchool={() => setPreAuthStep({ name: 'search' })}
+          <PhoneEntryScreen
+            onSchoolsFound={handlePhoneSchools}
             onRegisterSchool={() => setPreAuthStep({ name: 'register' })}
+            onContinueAsPublic={openPublicSignup}
+            onOpenServer={() => setPreAuthStep({ name: 'server' })}
           />
         );
-      case 'search':
+      case 'server':
+        return <ServerSettingsScreen onBack={() => setPreAuthStep({ name: 'phone' })} />;
+      case 'publicSignup':
         return (
-          <SchoolSearchScreen
-            onBack={() => setPreAuthStep({ name: 'welcome' })}
-            onSelect={handleSchoolSelected}
+          <PublicSignupScreen
+            initialPhone={preAuthStep.phone}
+            onLoggedIn={handleLoggedIn}
+            onBack={() => {
+              // Back out of the virtual school too, or the stored Open-School id strands a restart
+              // on a screenless public shell.
+              setSchoolId(null);
+              clearStoredSchoolId();
+              setPreAuthStep({ name: 'phone' });
+            }}
+          />
+        );
+      case 'pickSchool':
+        return (
+          <SchoolPickScreen
+            phone={preAuthStep.phone}
+            schools={preAuthStep.schools}
+            onBack={() => setPreAuthStep({ name: 'phone' })}
+            onSelect={openOtpLogin}
           />
         );
       case 'register':
         return (
           <SchoolSetupScreen
-            onBack={() => setPreAuthStep({ name: 'welcome' })}
+            onBack={() => setPreAuthStep({ name: 'phone' })}
             onRegistered={handleRegistered}
           />
         );
@@ -231,7 +289,16 @@ export default function App() {
           <OtpLoginScreen
             schoolId={preAuthStep.schoolId}
             schoolName={preAuthStep.schoolName}
-            onBack={() => setPreAuthStep({ name: 'search' })}
+            initialPhone={phoneLogin?.phone}
+            onChangePhone={() => setPreAuthStep({ name: 'phone' })}
+            autoSend={preAuthStep.autoSend}
+            onBack={() =>
+              setPreAuthStep(
+                phoneLogin && phoneLogin.schools.length > 1
+                  ? { name: 'pickSchool', phone: phoneLogin.phone, schools: phoneLogin.schools }
+                  : { name: 'phone' }
+              )
+            }
             onUsePassword={() =>
               setPreAuthStep({
                 name: 'passwordLogin',
@@ -374,7 +441,7 @@ export default function App() {
         )}
         {trackToken && i18nReady && <TrackLinkView token={trackToken} onClose={() => setTrackToken(null)} />}
       </ToastProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
     </SafeAreaProvider>
   );
 }

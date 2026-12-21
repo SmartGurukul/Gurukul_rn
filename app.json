@@ -56,7 +56,12 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Smart Gurukul",
+      "shortName": "Smart Gurukul",
+      "themeColor": "#7C3AED",
+      "backgroundColor": "#FFFFFF",
+      "lang": "en"
     },
     "plugins": [
       "@react-native-community/datetimepicker",
@@ -94,11 +99,13 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Smart Gurukul uses your microphone for video calls."
+          "microphonePermission": "Smart Gurukul uses your microphone for video calls.",
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-asset",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-video"
     ],
     "extra": {
       "eas": {
@@ -112,6 +119,9 @@
     },
     "updates": {
       "url": "https://u.expo.dev/f610c224-f96d-4706-a22c-38f27170b00c"
+    },
+    "experiments": {
+      "baseUrl": "/app"
     }
   }
 }
