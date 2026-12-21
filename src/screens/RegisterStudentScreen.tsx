@@ -11,6 +11,7 @@ import LabeledInput from '../components/LabeledInput';
 import { VioletHero } from '../components/VioletHero';
 import { colors, radius, softShadow, spacing } from '../theme/colors';
 import { getErrorMessage } from '../api/errorMessage';
+import { cleanPhone } from '../utils/validators';
 import { ErrorNotice } from '../components/ErrorNotice';
 
 interface Props {
@@ -45,7 +46,7 @@ export default function RegisterStudentScreen({ schoolId, onBack, onSubmitted }:
     try {
       const result = useInviteCode
         ? await registerStudentWithInvite(schoolId, { inviteCode, username, password })
-        : await registerStudent(schoolId, { registrationNumber, parentContact: parentContact.trim(), username, password });
+        : await registerStudent(schoolId, { registrationNumber, parentContact: cleanPhone(parentContact), username, password });
       onSubmitted(result.message);
     } catch (e) {
       setError(getErrorMessage(e));

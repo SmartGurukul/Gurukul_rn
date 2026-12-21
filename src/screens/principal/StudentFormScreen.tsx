@@ -15,7 +15,7 @@ import { useSchoolId } from '../../context/SchoolContext';
 import { useToast } from '../../context/ToastContext';
 import { colors, radius, softShadow, spacing } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
-import { isNotBefore, isValidPhone } from '../../utils/validators';
+import { cleanPhone, isNotBefore, isValidPhone } from '../../utils/validators';
 import { getErrorMessage } from '../../api/errorMessage';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'StudentForm'>;
@@ -59,10 +59,14 @@ export function StudentFormScreen({ route, navigation }: Props) {
     form.parentName && form.parentContact && form.classSectionId && form.admissionDate;
 
   const handleSubmit = async () => {
-    if (!isValidPhone(form.parentContact)) {
+    // Validate and send the same cleaned value: a stray space or +91 saved as typed would never
+    // match the parent's OTP login.
+    const parentContact = cleanPhone(form.parentContact);
+    if (!isValidPhone(parentContact)) {
       showToast(t('students.form.errors.parentContact'), 'error');
       return;
     }
+    const request: StudentRequest = { ...form, parentContact };
     if (!isNotBefore(form.admissionDate, form.dob)) {
       showToast(t('students.form.errors.admissionBeforeDob'), 'error');
       return;
@@ -70,8 +74,8 @@ export function StudentFormScreen({ route, navigation }: Props) {
     setSubmitting(true);
     try {
       const result = isEdit
-        ? await updateStudent(schoolId, student!.id, form)
-        : await createStudent(schoolId, form);
+        ? await updateStudent(schoolId, student!.id, request)
+        : await createStudent(schoolId, request);
       navigation.replace('StudentDetail', { student: result });
     } catch (e) {
       showToast(getErrorMessage(e), 'error');
@@ -98,7 +102,7 @@ export function StudentFormScreen({ route, navigation }: Props) {
           value={form.parentContact}
           onChangeText={set('parentContact')}
           keyboardType="phone-pad"
-          maxLength={10}
+          maxLength={16}
         />
         <DatePickerField
           label={t('students.form.admissionDate')}

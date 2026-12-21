@@ -90,6 +90,10 @@
         "title": "Add your teachers",
         "description": "Name and mobile — they sign in with an OTP on that number."
       },
+      "classTeachers": {
+        "title": "Pick a class teacher for every section",
+        "description": "Only a section's class teacher can take its attendance — do this before day one."
+      },
       "location": {
         "title": "Set the school's location",
         "description": "So staff can check in from the premises without a machine."
@@ -154,6 +158,10 @@
     "import_one": "Import {{count}} student",
     "import_other": "Import {{count}} students",
     "importing": "Importing…",
+    "importingProgress": "Importing {{done}} of {{total}}…",
+    "importRemaining_one": "Import the remaining {{count}} student",
+    "importRemaining_other": "Import the remaining {{count}} students",
+    "partial": "Stopped after {{sent}} of {{total}} rows. Those {{sent}} are saved; {{remaining}} rows from line {{line}} onward were not imported yet. Tap the button to send only those.",
     "imported_one": "{{count}} student imported",
     "imported_other": "{{count}} students imported",
     "result": "Imported {{succeeded}} · already enrolled {{skipped}} · failed {{failed}}",
@@ -1972,6 +1980,9 @@
       "description": "Link using your child's registration number and your contact on file"
     }
   },
+  "credentials": {
+    "passwordTooShort": "Password must be at least {{min}} characters."
+  },
   "registration": {
     "yourLogin": "Your login",
     "usernamePassword": "Username & password",
@@ -3274,6 +3285,14 @@
     }
   },
   "sectionDetail": {
+    "classTeacher": {
+      "label": "Class teacher",
+      "notSet": "Not set yet",
+      "assign": "Assign",
+      "change": "Change",
+      "hint": "Pick the teacher who takes this section's attendance. A teacher can be class teacher of one section per session.",
+      "assigned": "{{name}} is now the class teacher"
+    },
     "classmates": {
       "title": "My classmates",
       "description": "Students in your class"

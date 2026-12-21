@@ -22,6 +22,7 @@ import { accents, colors, radius, softShadow, spacing } from '../../theme/colors
 import type { PrincipalStackParamList } from '../../types/principal';
 import { visibleEmployeeFields, type EmployeeDetailField } from '../../utils/employeeFields';
 import { getErrorMessage } from '../../api/errorMessage';
+import { MIN_PASSWORD_LENGTH, isLongEnoughPassword } from '../../utils/validators';
 import { ErrorNotice } from '../../components/ErrorNotice';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'EmployeeDetail'>;
@@ -136,6 +137,7 @@ export function EmployeeDetailScreen({ route, navigation }: Props) {
   };
 
   const handleCreateCredential = async () => {
+    if (!isLongEnoughPassword(password)) return;
     setSubmitting(true);
     setError(null);
     setCreated(null);
@@ -284,12 +286,15 @@ export function EmployeeDetailScreen({ route, navigation }: Props) {
             ) : (
               <>
                 <LabeledInput label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
-                <LabeledInput label="Password" value={password} onChangeText={setPassword} secureTextEntry />
+                <LabeledInput label={t('registration.passwordMin8')} value={password} onChangeText={setPassword} secureTextEntry />
+                {password.length > 0 && !isLongEnoughPassword(password) && (
+                  <Text style={styles.passwordHint}>{t('credentials.passwordTooShort', { min: MIN_PASSWORD_LENGTH })}</Text>
+                )}
                 {error && <ErrorNotice message={error} />}
                 <Pressable
-                  style={[styles.credentialSubmit, (!username || !password || submitting) && styles.disabled]}
+                  style={[styles.credentialSubmit, (!username || !isLongEnoughPassword(password) || submitting) && styles.disabled]}
                   onPress={handleCreateCredential}
-                  disabled={!username || !password || submitting}
+                  disabled={!username || !isLongEnoughPassword(password) || submitting}
                 >
                   <Text style={styles.credentialSubmitText}>{submitting ? 'Creating…' : 'Create credential'}</Text>
                 </Pressable>
@@ -305,6 +310,7 @@ export function EmployeeDetailScreen({ route, navigation }: Props) {
 const accent = accents.employees;
 
 const styles = StyleSheet.create({
+  passwordHint: { fontSize: 12, color: colors.error, marginTop: -spacing.xs, marginBottom: spacing.sm },
   root: { flex: 1, backgroundColor: colors.background },
   heroRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg },
   heroText: { flex: 1, marginLeft: spacing.md, gap: spacing.xs },

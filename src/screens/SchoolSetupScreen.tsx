@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { serverNow } from '../api/client';
 import { registerSchool, requestSignupOtp, verifySignupOtp } from '../api/schools';
 import { setStoredSchoolId } from '../api/schoolStorage';
 import { ScreenContainer } from '../components/ScreenContainer';
@@ -11,6 +12,7 @@ import { colors, radius, softShadow, spacing } from '../theme/colors';
 import type { Session } from '../api/authStorage';
 import { isValidPhone, isValidPincode } from '../utils/validators';
 import { getErrorMessage } from '../api/errorMessage';
+import { signupTokenRejected, usableSignupToken, type SignupVerification } from '../utils/signupVerification';
 
 interface Props {
   onBack?: () => void;
@@ -38,6 +40,8 @@ export default function SchoolSetupScreen({ onBack, onRegistered }: Props) {
   const [otp, setOtp] = useState('');
   const [resendIn, setResendIn] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  // Kept across failed registrations: verifying spends the code, so a retry reuses this proof.
+  const [verification, setVerification] = useState<SignupVerification | null>(null);
   const { showToast } = useToast();
 
   const schoolFilled = [name, city, state, pincode].every((v) => v.trim().length > 0);
@@ -67,6 +71,7 @@ export default function SchoolSetupScreen({ onBack, onRegistered }: Props) {
     try {
       await requestSignupOtp(phone);
       setOtp('');
+      setVerification(null);
       setResendIn(RESEND_SECONDS);
       setStep(3);
     } catch (e) {
@@ -77,10 +82,16 @@ export default function SchoolSetupScreen({ onBack, onRegistered }: Props) {
   };
 
   // One tap does both: the code is checked, and the school is created with the proof it returns.
+  // If creating the school fails, the proof is kept and the next tap goes straight to registering.
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      const { signupToken } = await verifySignupOtp(phone, otp.trim());
+      let signupToken = usableSignupToken(verification, phone, serverNow());
+      if (!signupToken) {
+        const verified = await verifySignupOtp(phone, otp.trim());
+        setVerification({ phone, signupToken: verified.signupToken, expiresAt: verified.expiresAt });
+        signupToken = verified.signupToken;
+      }
       const { school, principal } = await registerSchool({
         name: name.trim(),
         city: city.trim(),
@@ -93,6 +104,8 @@ export default function SchoolSetupScreen({ onBack, onRegistered }: Props) {
       await setStoredSchoolId(school.id);
       onRegistered(school.id, principal);
     } catch (e) {
+      if (signupTokenRejected(e)) setVerification(null);
+      // The server's own words, e.g. "A school with this name already exists in this city".
       showToast(getErrorMessage(e), 'error');
     } finally {
       setSubmitting(false);

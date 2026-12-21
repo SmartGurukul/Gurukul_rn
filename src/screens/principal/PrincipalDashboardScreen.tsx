@@ -32,7 +32,7 @@ import { colors, radius, spacing, tintAt, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { FeatureAction, FeatureId, HubSection, PrincipalStackParamList } from '../../types/principal';
 import { compactInr, longDate, staffPresentCount } from '../../utils/homeSummary';
-import { setupComplete, setupSteps, type SetupStepId } from '../../utils/setupChecklist';
+import { firstSectionWithoutClassTeacher, setupComplete, setupSteps, type SetupStepId } from '../../utils/setupChecklist';
 import { coverCount } from '../../utils/substitutions';
 import { todayIso } from '../../utils/timetable';
 
@@ -258,6 +258,7 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
   const [collectedToday, setCollectedToday] = useState<number | null | undefined>(null);
   // The setup checklist: what the school still has to do, from the counts and roster loaded below.
   const [employees, setEmployees] = useState<Employee[] | null>(null);
+  const [setupClassSections, setSetupClassSections] = useState<ClassSection[] | null>(null);
   const [setupDismissed, setSetupDismissed] = useState(true);
   const [parentsTold, setParentsTold] = useState(false);
 
@@ -396,6 +397,10 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
         getSchool(schoolId)
           .then(setSchool)
           .catch(() => undefined),
+        // ...as do the sections, for the "every section has a class teacher" step.
+        listClassSections(schoolId)
+          .then(setSetupClassSections)
+          .catch(() => undefined),
         listVendors(schoolId)
           .then((rows) => setCounts((prev) => ({ ...prev, vendors: rows.length })))
           .catch(() => setCounts((prev) => ({ ...prev, vendors: null }))),
@@ -426,9 +431,10 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
       .catch(() => setSetupDismissed(false));
   }, [schoolId, isAdmin]);
 
-  const steps = setupSteps(school, employees, parentsTold);
-  // Only once the school and roster are known - otherwise an established school would see the card flash.
-  const showSetup = isAdmin && !setupDismissed && school !== null && employees !== null && !setupComplete(steps);
+  const steps = setupSteps(school, employees, parentsTold, setupClassSections);
+  // Only once the school, roster and sections are known - otherwise an established school would see the card flash.
+  const showSetup =
+    isAdmin && !setupDismissed && school !== null && employees !== null && setupClassSections !== null && !setupComplete(steps);
 
   const dismissSetup = () => {
     setSetupDismissed(true);
@@ -450,6 +456,12 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
     if (id === 'classes') navigation.navigate('ClassSetup');
     else if (id === 'students') navigation.navigate('StudentImport');
     else if (id === 'teachers') navigation.navigate('TeacherSetup');
+    else if (id === 'classTeachers') {
+      // Straight to the next section still missing one; its detail screen has the picker.
+      const next = firstSectionWithoutClassTeacher(setupClassSections);
+      if (next) navigation.navigate('SectionDetail', { classSection: next });
+      else navigation.navigate('ClassesList');
+    }
     else if (id === 'location') navigation.navigate('SchoolLocationSettings');
     else tellParents();
   };

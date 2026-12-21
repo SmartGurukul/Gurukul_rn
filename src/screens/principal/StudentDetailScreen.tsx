@@ -25,6 +25,7 @@ import { useGoogleMeetGate } from '../../hooks/useGoogleMeetGate';
 import { accents, colors, radius, softShadow, spacing } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
 import { getErrorMessage } from '../../api/errorMessage';
+import { MIN_PASSWORD_LENGTH, isLongEnoughPassword } from '../../utils/validators';
 import { ErrorNotice } from '../../components/ErrorNotice';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'StudentDetail'>;
@@ -105,6 +106,7 @@ export function StudentDetailScreen({ route, navigation }: Props) {
   const [credentialError, setCredentialError] = useState<string | null>(null);
 
   const handleCreateCredential = async () => {
+    if (!isLongEnoughPassword(password)) return;
     setCreatingCredential(true);
     setCredentialError(null);
     setCreatedCredential(null);
@@ -308,12 +310,15 @@ export function StudentDetailScreen({ route, navigation }: Props) {
             ) : (
               <>
                 <LabeledInput label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
-                <LabeledInput label="Password" value={password} onChangeText={setPassword} secureTextEntry />
+                <LabeledInput label={t('registration.passwordMin8')} value={password} onChangeText={setPassword} secureTextEntry />
+                {password.length > 0 && !isLongEnoughPassword(password) && (
+                  <Text style={styles.passwordHint}>{t('credentials.passwordTooShort', { min: MIN_PASSWORD_LENGTH })}</Text>
+                )}
                 {credentialError && <ErrorNotice message={credentialError} />}
                 <Pressable
-                  style={[styles.credentialSubmit, (!username || !password || creatingCredential) && styles.disabled]}
+                  style={[styles.credentialSubmit, (!username || !isLongEnoughPassword(password) || creatingCredential) && styles.disabled]}
                   onPress={handleCreateCredential}
-                  disabled={!username || !password || creatingCredential}
+                  disabled={!username || !isLongEnoughPassword(password) || creatingCredential}
                 >
                   <Text style={styles.credentialSubmitText}>
                     {creatingCredential ? 'Creating…' : 'Create credential'}
@@ -369,6 +374,7 @@ export function StudentDetailScreen({ route, navigation }: Props) {
 const accent = accents.students;
 
 const styles = StyleSheet.create({
+  passwordHint: { fontSize: 12, color: colors.error, marginTop: -spacing.xs, marginBottom: spacing.sm },
   root: { flex: 1, backgroundColor: colors.background },
   heroRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg },
   heroActions: { flexDirection: 'row', gap: spacing.sm },

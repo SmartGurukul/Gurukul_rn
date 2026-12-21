@@ -15,6 +15,7 @@ const ICONS: Record<SetupStepId, string> = {
   classes: 'chalkboard',
   students: 'user-graduate',
   teachers: 'id-badge',
+  classTeachers: 'user-check',
   location: 'map-marked-alt',
   parents: 'share-alt',
 };

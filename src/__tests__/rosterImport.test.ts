@@ -12,12 +12,14 @@ import {
 
 const TODAY = new Date(2026, 9, 15);
 
-const section = (className: string, sectionName: string): ClassSection => ({
-  id: `${className}-${sectionName}`,
+const YEAR = '2026-27';
+
+const section = (className: string, sectionName: string, academicYear: string = YEAR): ClassSection => ({
+  id: academicYear === YEAR ? `${className}-${sectionName}` : `${className}-${sectionName}-${academicYear}`,
   schoolId: 's',
   className,
   section: sectionName,
-  academicYear: '2026-27',
+  academicYear,
   displayLabel: `${className}-${sectionName}`,
   classTeacherId: null,
   classTeacherName: null,
@@ -128,7 +130,7 @@ describe('class-section matching', () => {
   ).rows;
 
   it('lists each missing class-section once, ignoring case', () => {
-    expect(missingClassSections(rows, [section('5', 'A')])).toEqual([
+    expect(missingClassSections(rows, [section('5', 'A')], YEAR)).toEqual([
       { className: '5', section: 'B' },
       { className: '6', section: 'A' },
     ]);
@@ -138,6 +140,7 @@ describe('class-section matching', () => {
     const { rows: updated, requests, requestLines } = toStudentRequests(rows, [section('5', 'A'), section('6', 'A')], {
       address: 'Ujjain',
       admissionDate: '2026-10-15',
+      academicYear: YEAR,
     });
     expect(updated.map((r) => r.problems)).toEqual([[], ['classSection'], []]);
     expect(requestLines).toEqual([2, 4]);
@@ -152,5 +155,29 @@ describe('class-section matching', () => {
       admissionDate: '2026-10-15',
     });
     expect(requests[1].classSectionId).toBe('6-A');
+  });
+
+  it('only matches sections of the given academic year, even when last year\'s come first', () => {
+    const existing = [section('5', 'A', '2025-26'), section('5', 'B', '2025-26'), section('6', 'A', '2025-26'), section('5', 'A'), section('6', 'A')];
+    const { rows: updated, requests } = toStudentRequests(rows, existing, { address: 'Ujjain', admissionDate: '2026-10-15', academicYear: YEAR });
+    expect(requests.map((r) => r.classSectionId)).toEqual(['5-A', '6-A']);
+    // 5-B exists only for last year, so it is still missing for this one.
+    expect(updated[1].problems).toEqual(['classSection']);
+    expect(missingClassSections(rows, existing, YEAR)).toEqual([{ className: '5', section: 'B' }]);
+  });
+
+  it('defaults to the current academic year', () => {
+    jest.useFakeTimers().setSystemTime(new Date(2027, 4, 1)); // May 2027 -> 2027-28
+    try {
+      const existing = [section('5', 'A'), section('6', 'A'), section('5', 'A', '2027-28')];
+      const { requests } = toStudentRequests(rows, existing, { address: 'Ujjain', admissionDate: '2027-05-01' });
+      expect(requests.map((r) => r.classSectionId)).toEqual(['5-A-2027-28']);
+      expect(missingClassSections(rows, existing)).toEqual([
+        { className: '5', section: 'B' },
+        { className: '6', section: 'A' },
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

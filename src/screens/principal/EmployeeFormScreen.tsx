@@ -14,7 +14,7 @@ import { useSchoolId } from '../../context/SchoolContext';
 import { useToast } from '../../context/ToastContext';
 import { colors, radius, softShadow, spacing } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
-import { isValidBankAccount, isValidEmail, isValidPhone } from '../../utils/validators';
+import { cleanPhone, isValidBankAccount, isValidEmail, isValidPhone } from '../../utils/validators';
 import { getErrorMessage } from '../../api/errorMessage';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'EmployeeForm'>;
@@ -56,7 +56,9 @@ export function EmployeeFormScreen({ route, navigation }: Props) {
   const canSubmit = form.name && form.designation && form.joinDate && (isEdit || form.employeeType);
 
   const handleSubmit = async () => {
-    if (form.contactPhone && !isValidPhone(form.contactPhone)) {
+    // The cleaned number is both what is checked and what is saved - it becomes the OTP login.
+    const contactPhone = form.contactPhone?.trim() ? cleanPhone(form.contactPhone) : '';
+    if (contactPhone && !isValidPhone(contactPhone)) {
       showToast(t('employees.form.errors.contactPhone'), 'error');
       return;
     }
@@ -71,7 +73,7 @@ export function EmployeeFormScreen({ route, navigation }: Props) {
     }
     // Email is always sent so clearing the field clears it ('' clears, a missing field is kept).
     // An empty date of birth is left out (keeps whatever is saved).
-    const request: EmployeeRequest = { ...form, contactEmail, dob: form.dob || undefined };
+    const request: EmployeeRequest = { ...form, contactPhone, contactEmail, dob: form.dob || undefined };
     setSubmitting(true);
     try {
       const result = isEdit
@@ -107,7 +109,7 @@ export function EmployeeFormScreen({ route, navigation }: Props) {
           value={form.contactPhone}
           onChangeText={set('contactPhone')}
           keyboardType="phone-pad"
-          maxLength={10}
+          maxLength={16}
         />
         <LabeledInput
           label={t('employees.form.contactEmail')}

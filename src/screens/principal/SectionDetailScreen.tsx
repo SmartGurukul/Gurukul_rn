@@ -1,15 +1,20 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { assignClassTeacher } from '../../api/classSections';
+import { getErrorMessage } from '../../api/errorMessage';
 import { listTeacherAssignments } from '../../api/sectionSubjects';
-import type { TeacherSubjectAssignment } from '../../api/types';
+import type { Employee, TeacherSubjectAssignment } from '../../api/types';
+import EmployeePicker from '../../components/EmployeePicker';
+import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { FEATURE_FLAGS } from '../../config/featureFlags';
 import { useAuth } from '../../context/AuthContext';
 import { useSchoolId } from '../../context/SchoolContext';
+import { useToast } from '../../context/ToastContext';
 import { accents, colors, radius, softShadow, spacing } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
 import { canSeeQuizResults, quizResultsNeedsAssignments } from '../../utils/quizInsights';
@@ -52,6 +57,33 @@ export function SectionDetailScreen({ route, navigation }: Props) {
     };
   }, [needsAssignments, schoolId, session.ownerId]);
   const canSeeQuiz = canSeeQuizResults(session, classSection, assignments);
+
+  // Admin-only: who the section's class teacher is. Only they (and the admin) can take the
+  // section's attendance, so a section without one can't be marked by a teacher on day one.
+  const { showToast } = useToast();
+  const [classTeacher, setClassTeacher] = useState({ id: classSection.classTeacherId, name: classSection.classTeacherName });
+  const [pickingTeacher, setPickingTeacher] = useState(isAdmin && !classSection.classTeacherId);
+  const [savingTeacher, setSavingTeacher] = useState(false);
+  const [teacherError, setTeacherError] = useState<string | null>(null);
+  const chooseClassTeacher = async (employee: Employee) => {
+    if (savingTeacher || employee.id === classTeacher.id) {
+      setPickingTeacher(false);
+      return;
+    }
+    setSavingTeacher(true);
+    setTeacherError(null);
+    try {
+      const updated = await assignClassTeacher(schoolId, classSection.id, employee.id);
+      setClassTeacher({ id: updated.classTeacherId, name: updated.classTeacherName ?? employee.name });
+      setPickingTeacher(false);
+      showToast(t('sectionDetail.classTeacher.assigned', { name: updated.classTeacherName ?? employee.name }), 'success');
+    } catch (e) {
+      // e.g. "This teacher is already the class teacher of another section in this academic year"
+      setTeacherError(getErrorMessage(e));
+    } finally {
+      setSavingTeacher(false);
+    }
+  };
 
   // `key` is stable across languages (a route name, or the tile's own name), so it isn't the title.
   const items: { key: string; title: string; description: string; onPress: () => void }[] = [
@@ -161,6 +193,44 @@ export function SectionDetailScreen({ route, navigation }: Props) {
         onBack={() => navigation.goBack()}
       />
       <ScreenContainer>
+        {isAdmin && (
+          <View style={styles.teacherCard}>
+            <View style={styles.teacherHeader}>
+              <View style={styles.rowText}>
+                <Text style={styles.teacherLabel}>{t('sectionDetail.classTeacher.label')}</Text>
+                <Text style={styles.rowTitle}>{classTeacher.name || t('sectionDetail.classTeacher.notSet')}</Text>
+              </View>
+              {!pickingTeacher && (
+                <Pressable onPress={() => setPickingTeacher(true)} accessibilityRole="button" hitSlop={8} testID="class-teacher-change">
+                  <Text style={styles.changeLink}>
+                    {classTeacher.id ? t('sectionDetail.classTeacher.change') : t('sectionDetail.classTeacher.assign')}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+            {pickingTeacher && (
+              <View style={styles.teacherPicker}>
+                <Text style={styles.rowDescription}>{t('sectionDetail.classTeacher.hint')}</Text>
+                {teacherError && <ErrorNotice message={teacherError} />}
+                {savingTeacher ? (
+                  <ActivityIndicator color={colors.primary} style={styles.teacherSaving} />
+                ) : (
+                  <EmployeePicker
+                    schoolId={schoolId}
+                    selectedId={classTeacher.id}
+                    onSelect={chooseClassTeacher}
+                    filter={(e) => e.employeeType !== 'NON_TEACHING'}
+                  />
+                )}
+                {classTeacher.id && !savingTeacher && (
+                  <Pressable onPress={() => setPickingTeacher(false)} accessibilityRole="button">
+                    <Text style={styles.cancel}>{t('common.cancel')}</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
+          </View>
+        )}
         {items.map((item) => (
           <Pressable key={item.key} style={styles.row} onPress={item.onPress}>
             <View style={styles.accentBar} />
@@ -199,4 +269,19 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   rowDescription: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
   chevron: { fontSize: 22, color: colors.textMuted, marginLeft: spacing.sm },
+  teacherCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: accent.base,
+    ...softShadow,
+  },
+  teacherHeader: { flexDirection: 'row', alignItems: 'center' },
+  teacherLabel: { fontSize: 12, fontWeight: '700', color: accent.base, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 },
+  changeLink: { color: colors.primary, fontWeight: '700', marginLeft: spacing.sm },
+  teacherPicker: { marginTop: spacing.md },
+  teacherSaving: { marginVertical: spacing.md },
+  cancel: { color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm },
 });

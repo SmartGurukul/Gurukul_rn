@@ -15,7 +15,7 @@ import { useSchoolId } from '../../context/SchoolContext';
 import { useToast } from '../../context/ToastContext';
 import { colors, radius, softShadow, spacing } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
-import { isValidPhone } from '../../utils/validators';
+import { cleanPhone, isValidPhone } from '../../utils/validators';
 import { getErrorMessage } from '../../api/errorMessage';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'NewAdmission'>;
@@ -71,15 +71,17 @@ export function NewAdmissionScreen({ route, navigation }: Props) {
     !!form.appliedClassName;
 
   const handleSubmit = async () => {
-    if (!isValidPhone(form.parentContact)) {
+    const parentContact = cleanPhone(form.parentContact);
+    if (!isValidPhone(parentContact)) {
       showToast(t('admissions.form.errors.parentContact'), 'error');
       return;
     }
+    const request = { ...form, parentContact };
     setSubmitting(true);
     try {
       const saved = isEdit
-        ? await updateAdmission(schoolId, existing!.id, form)
-        : await createAdmission(schoolId, form);
+        ? await updateAdmission(schoolId, existing!.id, request)
+        : await createAdmission(schoolId, request);
       showToast(t('admissions.form.saved'), 'success');
       navigation.replace('AdmissionDetail', { admissionId: saved.id });
     } catch (e) {
@@ -130,7 +132,7 @@ export function NewAdmissionScreen({ route, navigation }: Props) {
           value={form.parentContact}
           onChangeText={set('parentContact')}
           keyboardType="phone-pad"
-          maxLength={10}
+          maxLength={16}
         />
         <LabeledInput
           label={t('admissions.form.parentEmail')}
