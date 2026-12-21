@@ -1,4 +1,5 @@
 import type { ClassSection, StudentRequest } from '../api/types';
+import { currentAcademicYear } from './classSetup';
 
 /**
  * Turns a pasted or uploaded student register into rows for POST /api/v1/students/bulk.
@@ -239,9 +240,20 @@ export function parseRoster(text: string, today: Date = new Date()): ParsedRoste
 
 const sectionKey = (className: string, section: string) => `${className.toLowerCase()}|${section.toLowerCase()}`;
 
-/** The (class, section) pairs the register uses that the school has not created yet. */
-export function missingClassSections(rows: RosterRow[], existing: ClassSection[]): { className: string; section: string }[] {
-  const have = new Set(existing.map((cs) => sectionKey(cs.className, cs.section)));
+/**
+ * Only this academic year's sections take new admissions. A school that has rolled over has both
+ * last year's "5-A" and this year's "5-A"; matching on name alone could enrol the register into
+ * whichever came first - often last year's.
+ */
+const sectionsForYear = (existing: ClassSection[], academicYear: string) => existing.filter((cs) => cs.academicYear === academicYear);
+
+/** The (class, section) pairs the register uses that the school has not created yet for this academic year. */
+export function missingClassSections(
+  rows: RosterRow[],
+  existing: ClassSection[],
+  academicYear: string = currentAcademicYear()
+): { className: string; section: string }[] {
+  const have = new Set(sectionsForYear(existing, academicYear).map((cs) => sectionKey(cs.className, cs.section)));
   const missing = new Map<string, { className: string; section: string }>();
   for (const row of rows) {
     if (!row.className || !row.section) continue;
@@ -252,15 +264,17 @@ export function missingClassSections(rows: RosterRow[], existing: ClassSection[]
 }
 
 /**
- * Attaches each row to its class-section; rows that still have no section get a 'classSection'
- * problem. Returns the rows (all of them, problems updated) and the requests for the clean ones.
+ * Attaches each row to its class-section in the given (default: current) academic year; rows that
+ * still have no section get a 'classSection' problem. Returns the rows (all of them, problems
+ * updated) and the requests for the clean ones.
  */
 export function toStudentRequests(
   rows: RosterRow[],
   existing: ClassSection[],
-  defaults: { address: string; admissionDate: string }
+  defaults: { address: string; admissionDate: string; academicYear?: string }
 ): { rows: RosterRow[]; requests: StudentRequest[]; requestLines: number[] } {
-  const byKey = new Map(existing.map((cs) => [sectionKey(cs.className, cs.section), cs.id]));
+  const academicYear = defaults.academicYear ?? currentAcademicYear();
+  const byKey = new Map(sectionsForYear(existing, academicYear).map((cs) => [sectionKey(cs.className, cs.section), cs.id]));
   const requests: StudentRequest[] = [];
   const requestLines: number[] = [];
   const updated = rows.map((row) => {
