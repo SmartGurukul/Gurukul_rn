@@ -50,6 +50,7 @@ export function ClassesListScreen({ route, navigation }: Props) {
       <View style={styles.body}>
         {error && <ErrorNotice message={error} />}
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={classNames}
           keyExtractor={(item) => item}
@@ -70,14 +71,14 @@ export function ClassesListScreen({ route, navigation }: Props) {
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             !loading ? (
               <Text style={styles.empty}>
                 {error ? t('classSection.classes.loadError') : t('classSection.classes.empty')}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('SectionsList', { className: item })}>

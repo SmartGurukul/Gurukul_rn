@@ -76,6 +76,7 @@ export function AdmissionsListScreen({ navigation }: Props) {
         {loading && rows.length === 0 && <ActivityIndicator color={colors.primary} style={styles.loading} />}
 
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={rows}
           keyExtractor={(item) => item.id}
@@ -86,7 +87,7 @@ export function AdmissionsListScreen({ navigation }: Props) {
               <Text style={styles.empty}>
                 {error ? t('admissions.loadError') : stage ? t('admissions.emptyFiltered') : t('admissions.empty')}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('AdmissionDetail', { admissionId: item.id })}>

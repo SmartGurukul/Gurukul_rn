@@ -1,15 +1,17 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useKeyboardInset } from '../hooks/useKeyboardInset';
 
 import { requestOtp, verifyOtp } from '../api/auth';
 import { setAuthSession } from '../api/client';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Logo } from '../components/Logo';
+import { VioletHero } from '../components/VioletHero';
 import LabeledInput from '../components/LabeledInput';
-import { gradients, colors, radius, shadow, softShadow, spacing } from '../theme/colors';
+import { colors, radius, softShadow, spacing } from '../theme/colors';
 import type { Session } from '../api/authStorage';
 import type { AuthProfile } from '../api/types';
 import { getErrorMessage } from '../api/errorMessage';
@@ -22,6 +24,12 @@ interface Props {
   onLoggedIn: (session: Session) => void;
   onProfileSelectionRequired: (selectionToken: string, profiles: AuthProfile[]) => void;
   onRegister?: () => void;
+  /** The number the first screen looked up: shown locked here; "change" goes to onChangePhone. */
+  initialPhone?: string;
+  /** Where "Change phone number" goes for a locked number - the first screen, not merely one step back. */
+  onChangePhone?: () => void;
+  /** Send the code as soon as the screen opens - the number is already known to be on file here. */
+  autoSend?: boolean;
 }
 
 export default function OtpLoginScreen({
@@ -32,10 +40,14 @@ export default function OtpLoginScreen({
   onLoggedIn,
   onProfileSelectionRequired,
   onRegister,
+  initialPhone,
+  onChangePhone,
+  autoSend,
 }: Props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const [phone, setPhone] = useState('');
+  const keyboardInset = useKeyboardInset();
+  const [phone, setPhone] = useState(initialPhone ?? '');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -53,6 +65,15 @@ export default function OtpLoginScreen({
       setSubmitting(false);
     }
   };
+
+  // Once per mount, not per re-render: a second send inside the cooldown would be refused.
+  const autoSentRef = useRef(false);
+  useEffect(() => {
+    if (!autoSend || !initialPhone || autoSentRef.current) return;
+    autoSentRef.current = true;
+    handleRequestOtp();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleVerifyOtp = async () => {
     setSubmitting(true);
@@ -74,25 +95,30 @@ export default function OtpLoginScreen({
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={gradients.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <Pressable onPress={onBack} style={styles.backButton}>
+      <VioletHero style={styles.hero}>
+        <Pressable onPress={onBack} style={[styles.backButton, { top: insets.top + spacing.xs }]} accessibilityRole="button">
           <Text style={styles.backText}>←</Text>
         </Pressable>
         <View style={[styles.languageSwitchWrapper, { top: insets.top + spacing.xs }]}>
           <LanguageSwitch />
         </View>
-        <Logo width={120} onDarkBackground />
+        <Logo width={120} />
         <Text style={styles.title}>{schoolName ?? t('auth.signIn')}</Text>
         <Text style={styles.subtitle}>{t('auth.signInWithPhoneSubtitle')}</Text>
-      </LinearGradient>
+      </VioletHero>
 
-      <View style={styles.form}>
+      <ScrollView
+        style={styles.formScroll}
+        contentContainerStyle={[styles.form, { paddingBottom: spacing.xl + keyboardInset }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <LabeledInput
           label={t('auth.phoneNumber')}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
-          editable={!otpSent}
+          editable={!otpSent && !initialPhone}
         />
 
         {otpSent && (
@@ -125,7 +151,7 @@ export default function OtpLoginScreen({
             >
               <Text style={styles.submitText}>{submitting ? t('auth.verifyingOtp') : t('auth.verifyAndSignIn')}</Text>
             </Pressable>
-            <Pressable onPress={() => setOtpSent(false)} style={styles.linkButton}>
+            <Pressable onPress={initialPhone ? (onChangePhone ?? onBack) : () => setOtpSent(false)} style={styles.linkButton}>
               <Text style={styles.linkText}>{t('auth.changePhoneNumber')}</Text>
             </Pressable>
           </>
@@ -139,7 +165,7 @@ export default function OtpLoginScreen({
             <Text style={styles.linkText}>{t('auth.newHereCreateAccount')}</Text>
           </Pressable>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -152,26 +178,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
-    ...shadow,
   },
+  // Top edge set from the safe-area inset at render time: a fixed offset left most of the button
+  // under the status bar, where taps never reach the app.
   backButton: {
     position: 'absolute',
-    top: spacing.xxl,
     left: spacing.lg,
     width: 38,
     height: 38,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { color: colors.white, fontSize: 18, fontWeight: '700' },
+  backText: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
   languageSwitchWrapper: {
     position: 'absolute',
     right: spacing.lg,
   },
-  title: { color: colors.white, fontSize: 22, fontWeight: '800', paddingHorizontal: spacing.lg, textAlign: 'center' },
-  subtitle: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 4 },
+  title: { color: colors.textPrimary, fontSize: 22, fontWeight: '800', paddingHorizontal: spacing.lg, textAlign: 'center' },
+  subtitle: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
+  formScroll: { flex: 1 },
   form: { padding: spacing.lg, paddingTop: spacing.xl },
   error: { color: colors.error, marginBottom: spacing.md },
   otpHint: { color: colors.textSecondary, fontSize: 13, marginBottom: spacing.sm },

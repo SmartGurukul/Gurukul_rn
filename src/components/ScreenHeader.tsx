@@ -1,35 +1,40 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LanguageSwitch } from './LanguageSwitch';
-import { gradients, radius, shadow, spacing } from '../theme/colors';
+import { colors, radius, spacing, tints } from '../theme/colors';
+import { fonts } from '../theme/typography';
 
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
   onBack?: () => void;
   rightAction?: ReactNode;
-  /** Set false to omit the leading initial-letter badge on a root screen (no onBack). Defaults to true. */
+  /** Set false to omit the leading initial-letter tile on a root screen (no onBack). Defaults to true. */
   showBadge?: boolean;
+  /** Rendered under the title row (a day picker, a segmented control, a child switcher, ...). */
+  children?: ReactNode;
+  /** Kept for callers from the previous design; the light header has nothing to overlap. */
+  overlap?: number;
 }
 
-export function ScreenHeader({ title, subtitle, onBack, rightAction, showBadge = true }: ScreenHeaderProps) {
+/**
+ * The light header of the Playful Blocks design: paper ground, dark title, a white round back
+ * button (or a violet initial tile on a root screen), the screen's actions on the right.
+ */
+export function ScreenHeader({ title, subtitle, onBack, rightAction, showBadge = true, children }: ScreenHeaderProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const initial = (title ?? '').trim().charAt(0).toUpperCase() || '?';
 
   return (
-    <LinearGradient
-      colors={gradients.header}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.container, { paddingTop: insets.top + spacing.md }]}
-    >
+    <View style={[styles.container, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.row}>
         {onBack ? (
-          <TouchableOpacity onPress={onBack} style={styles.badge} accessibilityRole="button">
-            <Text style={styles.backText}>←</Text>
+          <TouchableOpacity onPress={onBack} style={styles.backButton} accessibilityRole="button" accessibilityLabel={t('common.back')}>
+            <Text style={styles.backText}>‹</Text>
           </TouchableOpacity>
         ) : showBadge ? (
           <View style={styles.badge}>
@@ -37,52 +42,63 @@ export function ScreenHeader({ title, subtitle, onBack, rightAction, showBadge =
           </View>
         ) : null}
         <View style={styles.titleBlock}>
-          <Text style={styles.title} numberOfLines={2}>
-            {title}
-          </Text>
           {subtitle ? (
             <Text style={styles.subtitle} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
+          <Text style={styles.title} numberOfLines={2}>
+            {title}
+          </Text>
         </View>
         <View style={styles.rightActionWrap}>{rightAction ?? <LanguageSwitch />}</View>
       </View>
-    </LinearGradient>
+      {children ? <View style={styles.children}>{children}</View> : null}
+    </View>
   );
 }
 
+/** A white round header button, for a screen's own right-hand actions. */
+export const headerButtonStyle = {
+  width: 44,
+  height: 44,
+  borderRadius: radius.lg,
+  backgroundColor: colors.surface,
+  alignItems: 'center' as const,
+  justifyContent: 'center' as const,
+};
+
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: colors.background,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
-    ...shadow,
+    paddingBottom: spacing.md,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
+  },
+  backButton: { ...headerButtonStyle },
+  backText: {
+    color: colors.textPrimary,
+    fontSize: 28,
+    lineHeight: 32,
+    fontFamily: fonts.headingMedium,
+    marginTop: -3,
   },
   badge: {
     width: 44,
     height: 44,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: tints.violet.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  backText: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '700',
   },
   badgeText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
+    color: tints.violet.fg,
+    fontSize: 16,
+    fontFamily: fonts.headingMedium,
   },
   titleBlock: {
     flex: 1,
@@ -93,14 +109,18 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '800',
-    lineHeight: 23,
+    color: colors.textPrimary,
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: fonts.heading,
   },
   subtitle: {
-    color: 'rgba(255,255,255,0.85)',
+    color: colors.textSecondary,
     fontSize: 13,
-    marginTop: 2,
+    lineHeight: 18,
+    fontFamily: fonts.body,
+  },
+  children: {
+    marginTop: spacing.md,
   },
 });

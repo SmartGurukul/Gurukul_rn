@@ -1,4 +1,4 @@
-const { withAndroidManifest } = require('@expo/config-plugins');
+const { withAndroidManifest } = require('expo/config-plugins');
 
 /** Backend is plain HTTP; Android blocks cleartext traffic by default in release builds. */
 module.exports = function withCleartextTraffic(config) {

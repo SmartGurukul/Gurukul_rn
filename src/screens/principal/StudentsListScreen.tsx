@@ -138,6 +138,7 @@ export function StudentsListScreen({ navigation }: Props) {
         {error && <ErrorNotice message={error} />}
 
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={students}
           keyExtractor={(item) => item.id}
@@ -153,7 +154,7 @@ export function StudentsListScreen({ navigation }: Props) {
           })}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerLoader} color={colors.primary} /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerLoader} color={colors.primary} /> : undefined}
           ListEmptyComponent={
             loading ? (
               <ActivityIndicator style={styles.loader} color={colors.primary} />

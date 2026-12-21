@@ -67,6 +67,7 @@ export function GlobalSearchScreen({ navigation }: Props) {
         )}
         {!debouncedQuery && <Text style={styles.empty}>{t('globalSearch.hint')}</Text>}
         <FlatList
+          keyboardShouldPersistTaps="handled"
           data={results}
           scrollEnabled={false}
           keyExtractor={resultKey}

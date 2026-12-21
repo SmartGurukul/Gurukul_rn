@@ -117,13 +117,14 @@ export function EventsListScreen({ navigation }: Props) {
         {loading && <ActivityIndicator color={colors.primary} style={styles.loading} />}
 
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={events}
           keyExtractor={(item) => item.id}
           ListEmptyComponent={
             !loading ? (
               <Text style={styles.empty}>{error ? t('events.loadError') : t('events.empty')}</Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('EventDetail', { eventId: item.id })}>

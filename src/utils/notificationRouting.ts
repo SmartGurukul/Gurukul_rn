@@ -16,7 +16,8 @@ export type NotificationTarget =
   | { screen: 'PayslipDetail'; payrollLineId: string }
   | { screen: 'MyTimetable'; date?: string }
   | { screen: 'HelpdeskBot' }
-  | { screen: 'AiMisuseLog'; pauseId?: string };
+  | { screen: 'AiMisuseLog'; pauseId?: string }
+  | { screen: 'TutorHome' };
 
 export function notificationTarget(
   data: Record<string, unknown> | null | undefined,
@@ -70,6 +71,10 @@ export function notificationTarget(
       // A timetable proposal the helpdesk bot finished after a long turn, waiting for the admin who
       // asked to confirm it: open their helpdesk chat, where the card is. Only admins get it.
       return role === 'ADMIN' ? { screen: 'HelpdeskBot' } : null;
+    case 'TUTOR_REMINDER':
+      // The companion's daily "<name> is waiting" nudge, sent to the student's own login only: it
+      // opens the companion home, where Talk to <name> starts the session.
+      return role === 'STUDENT' ? { screen: 'TutorHome' } : null;
     case 'AI_MISUSE_PAUSED':
       // Someone's AI help was paused after repeated messages that weren't about school work. Sent
       // to the school's admins only; it opens the AI misuse log. The push names no one (a lock

@@ -32,15 +32,15 @@ export interface HardcodedText {
 // Codes and names that stay Latin in every language.
 const ALLOWED_CODES = /\b(?:XP|AI|PDF|RFID|UPI|IFSC|OK|ID|GPS|SMS|OTP|QR|URL|API|MB|KB|AB|EX|RSVP|Smart Gurukul)\b/g;
 
-// JSX attributes that never hold words for the user.
+// JSX attributes that never hold words for the user (fill, transform, preserveAspectRatio: react-native-svg).
 const NON_TEXT_ATTRS = new Set([
   'accentKey', 'accessibilityRole', 'activeOpacity', 'animationType', 'autoCapitalize', 'autoComplete', 'barStyle',
   'behavior', 'color', 'colors', 'contentInsetAdjustmentBehavior', 'copyKey', 'dataDetectorType', 'display', 'edges',
-  'ellipsizeMode', 'end', 'enterKeyHint', 'hitSlop', 'i18nKey', 'icon', 'id', 'importantForAccessibility',
+  'ellipsizeMode', 'end', 'enterKeyHint', 'fill', 'hitSlop', 'i18nKey', 'icon', 'id', 'importantForAccessibility',
   'initialRouteName', 'inputMode', 'key', 'keyboardShouldPersistTaps', 'keyboardType', 'kind', 'locale', 'locations',
-  'mode', 'name', 'nativeID', 'origin', 'placeholderTextColor', 'pointerEvents', 'presentation', 'resizeMode',
+  'mode', 'name', 'nativeID', 'origin', 'placeholderTextColor', 'pointerEvents', 'preserveAspectRatio', 'presentation', 'resizeMode',
   'returnKeyType', 'route', 'screen', 'selectionColor', 'size', 'source', 'start', 'style', 'testID', 'textAlign',
-  'textContentType', 'tintColor', 'type', 'uri', 'variant',
+  'textContentType', 'tintColor', 'transform', 'type', 'uri', 'variant',
 ]);
 
 // Object properties that hold words for the user.

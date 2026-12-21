@@ -56,6 +56,7 @@ export function MyStudentsScreen({ navigation }: Props) {
         {loading && <ActivityIndicator color={colors.primary} style={styles.loading} />}
 
         <FlatList
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: listBottom }}
           data={sections}
           keyExtractor={(item) => item.id}
@@ -64,7 +65,7 @@ export function MyStudentsScreen({ navigation }: Props) {
               <Text style={styles.empty}>
                 {error ? t('classSection.myStudents.loadError') : t('classSection.myStudents.empty')}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('SectionStudentsList', { classSection: item })}>

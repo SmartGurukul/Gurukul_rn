@@ -126,13 +126,14 @@ export function NewConversationScreen({ navigation }: Props) {
         {loading && <ActivityIndicator style={styles.loading} color={colors.primary} />}
         {error && <ErrorNotice message={error} inset />}
         <FlatList
+          keyboardShouldPersistTaps="handled"
           data={visibleParties}
           scrollEnabled={false}
           keyExtractor={(item) => `${item.ownerType}:${item.ownerId}`}
           ListEmptyComponent={
             !loading && !error ? (
               <Text style={styles.empty}>{query ? t('newConversation.noMatch') : t('newConversation.empty')}</Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => handleSelect(item)} disabled={creatingId === item.ownerId}>

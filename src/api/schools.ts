@@ -4,13 +4,18 @@ import type {
   SchoolLocationUpdateRequest,
   SchoolRegistrationRequest,
   SchoolRegistrationResponse,
-  SchoolSearchResult,
+  SignupOtpVerifyResponse,
   SchoolUpdateRequest,
 } from './types';
 
-export function searchSchools(name?: string) {
-  const query = name ? `?name=${encodeURIComponent(name)}` : '';
-  return api.get<SchoolSearchResult[]>(`/api/v1/schools${query}`);
+/** Sends a WhatsApp code to the mobile that will become the new school's principal login. */
+export function requestSignupOtp(phone: string) {
+  return api.post<void>('/api/v1/schools/signup/otp/request', { phone });
+}
+
+/** Checks the code; the token comes back as `signupToken` for registerSchool, bound to that phone. */
+export function verifySignupOtp(phone: string, otp: string) {
+  return api.post<SignupOtpVerifyResponse>('/api/v1/schools/signup/otp/verify', { phone, otp });
 }
 
 export function registerSchool(req: SchoolRegistrationRequest) {

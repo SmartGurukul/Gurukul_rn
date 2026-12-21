@@ -1,0 +1,62 @@
+name: EAS Update (Production)
+
+# Publishes the app's JavaScript to the "production" EAS Update channel on every merge to main, so
+# Play Store builds receive feature/bugfix updates over-the-air WITHOUT a new store build - the
+# "update once, everyone gets it" model.
+#
+# Only JS/asset changes ship this way. Production builds keep runtimeVersion { policy: appVersion }
+# (app.json version, currently 1.0.0), so an update only reaches installed store builds whose version
+# matches. When a change touches NATIVE code/modules, bump app.json `version` and ship a new store
+# build; updates published afterwards target the new version and never reach - or crash - the old one.
+#
+# This complements eas-update.yml (channel "main", Expo Go only) and eas-preview.yml (channel
+# "preview", fingerprint runtime). Needs the EXPO_TOKEN repository secret.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: eas-update-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  update-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The EXPO_TOKEN repository secret is missing."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          # eas-cli needs Node 22 or later.
+          node-version: 22
+          cache: npm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Publish to the production channel
+        env:
+          # No EXPO_GO_UPDATE / APP_VARIANT: app.config.js keeps the appVersion runtime policy, the one
+          # Play Store builds use, so this update targets them.
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Manual publish' }}
+        run: |
+          MESSAGE="$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c1-200)"
+          eas update --channel production --environment production --platform all --message "$MESSAGE" --non-interactive

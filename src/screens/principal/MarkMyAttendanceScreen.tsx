@@ -19,7 +19,7 @@ import { getErrorMessage } from '../../api/errorMessage';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { attendanceStatusLabel } from '../../utils/attendanceLabels';
 import { defaultIntegrityDeps, isIntegrityRefusal, withPlayIntegrity } from '../../utils/selfMarkIntegrity';
-import { readSelfMarkLocation, SelfMarkLocationError } from '../../utils/selfMarkLocation';
+import { readSelfMarkLocation, SelfMarkLocationError, skipsDeviceChecks } from '../../utils/selfMarkLocation';
 import { selfMarkErrorText } from '../../utils/selfMarkMessages';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'MarkMyAttendance'>;
@@ -196,6 +196,7 @@ export function MarkMyAttendanceScreen({ navigation }: Props) {
               {status === 'locating' && <Text style={styles.hint}>{t('staffAttendance.selfMark.locating')}</Text>}
               {status === 'verifying' && <Text style={styles.hint}>{t('staffAttendance.selfMark.verifying')}</Text>}
               {status === 'submitting' && <Text style={styles.hint}>{t('staffAttendance.selfMark.submitting')}</Text>}
+              {skipsDeviceChecks() && <Text style={styles.hint}>{t('staffAttendance.selfMark.expoGo')}</Text>}
             </>
           )}
         </View>

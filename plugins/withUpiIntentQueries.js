@@ -1,4 +1,4 @@
-const { withAndroidManifest } = require('@expo/config-plugins');
+const { withAndroidManifest } = require('expo/config-plugins');
 
 /**
  * Android 11+ hides other apps from Linking.canOpenURL/openURL unless declared in <queries>.

@@ -1,27 +1,38 @@
 import { FontAwesome5 } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+
+import { useLanguage } from '../../i18n/useLanguage';
 
 import { getClassSection, listClassSections } from '../../api/classSections';
 import { getEmployee, isActiveEmployee, listAllEmployees } from '../../api/employees';
 import { getSchool } from '../../api/schools';
 import { getStudent, listStudents } from '../../api/students';
+import { getDayBook } from '../../api/ledger';
+import { getStaffAttendanceRoster } from '../../api/staffAttendance';
 import { getUncoveredPeriods } from '../../api/timetable';
-import type { ClassSection, School } from '../../api/types';
+import type { ClassSection, Employee, School } from '../../api/types';
 import { listVendors } from '../../api/vendors';
 import { FeatureTile } from '../../components/FeatureTile';
+import { HeroCard, type HeroStat } from '../../components/HeroCard';
+import { HomeTabBar, type HomeTab } from '../../components/HomeTabBar';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { NotificationPermissionPrompt } from '../../components/NotificationPermissionPrompt';
-import { ScreenHeader } from '../../components/ScreenHeader';
-import { StatSummaryCard } from '../../components/StatSummaryCard';
+import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
+import { SetupChecklistCard } from '../../components/SetupChecklistCard';
+import { TutorTile } from '../../components/TutorTile';
 import { FEATURE_FLAGS } from '../../config/featureFlags';
 import { useAuth } from '../../context/AuthContext';
 import { useSchoolId } from '../../context/SchoolContext';
-import { useBottomInset } from '../../hooks/useBottomInset';
-import { accents, colors, radius, softShadow, spacing } from '../../theme/colors';
+import { isPublicSchool } from '../../config/publicSchool';
+import { colors, radius, spacing, tintAt, tints } from '../../theme/colors';
+import { fonts } from '../../theme/typography';
 import type { FeatureAction, FeatureId, HubSection, PrincipalStackParamList } from '../../types/principal';
+import { compactInr, longDate, staffPresentCount } from '../../utils/homeSummary';
+import { setupComplete, setupSteps, type SetupStepId } from '../../utils/setupChecklist';
 import { coverCount } from '../../utils/substitutions';
 import { todayIso } from '../../utils/timetable';
 
@@ -31,7 +42,7 @@ type Props = NativeStackScreenProps<PrincipalStackParamList, 'PrincipalDashboard
 // filtered out of the grid below rather than being one more tile everyone sees but can't use.
 // Arena is the reverse: students now reach it from inside Game Hub, so its own tile is only
 // needed for teachers, who use it to author quiz questions rather than play.
-const STUDENT_ONLY_FEATURES: FeatureId[] = ['gamification', 'reportCard', 'myAttendance', 'schoolBus'];
+const STUDENT_ONLY_FEATURES: FeatureId[] = ['gamification', 'reportCard', 'myAttendance', 'schoolBus', 'resources'];
 // Arena (question authoring) and self-mark check-in are teacher-only concepts - a principal/admin
 // self-marking isn't part of this tile's intent even though the backend also permits it for ADMIN.
 // AI Quiz Generator is the teacher's own entry to the generator (for their assigned classes).
@@ -127,6 +138,7 @@ const featureRoutes: Record<FeatureId, keyof PrincipalStackParamList> = {
   payroll: 'PayrollHub',
   infraExpenses: 'InfraExpensesList',
   classes: 'ClassesList',
+  resources: 'Resources',
   calls: 'VideoCallHub',
   gamification: 'GamificationHub',
   houses: 'HouseWars',
@@ -176,6 +188,7 @@ const TEACHER_TILE_ORDER: FeatureId[] = [
 
 // A student's tiles, in this order (any other tile a student can see goes after them).
 const STUDENT_TILE_ORDER: FeatureId[] = [
+  'resources',
   'classes',
   'schoolBus',
   'gamification',
@@ -212,14 +225,20 @@ interface Counts {
   vendors: number | null;
 }
 
+// Per school, so a device that registers a second school starts its checklist afresh.
+const setupDismissedKey = (schoolId: string) => `gurukul.setupDismissed.${schoolId}`;
+const parentsToldKey = (schoolId: string) => `gurukul.setupParentsTold.${schoolId}`;
+
 export function PrincipalDashboardScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const schoolId = useSchoolId();
   const { session } = useAuth();
   const isStudent = session.ownerType === 'STUDENT';
+  // Schoolless (public) students: only Resources + Gamification, and never the Open School's name.
+  const isPublic = isPublicSchool(schoolId);
   const isTeacher = session.role === 'TEACHER';
   const isAdmin = session.role === 'ADMIN';
-  const fabBottom = useBottomInset();
+  const { language } = useLanguage();
   const [school, setSchool] = useState<School | null>(null);
   const [myName, setMyName] = useState<string | null>(null);
   const [myClassSection, setMyClassSection] = useState<ClassSection | null>(null);
@@ -228,6 +247,13 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
   const [loadingCounts, setLoadingCounts] = useState(true);
   // Periods that need a substitute today; null until loaded, or when it couldn't be (plain label then).
   const [coverNeeded, setCoverNeeded] = useState<number | null>(null);
+  // Today's numbers for the hero card (admin only): staff in / total marked, rupees received.
+  const [staffToday, setStaffToday] = useState<{ present: number; total: number } | null | undefined>(null);
+  const [collectedToday, setCollectedToday] = useState<number | null | undefined>(null);
+  // The setup checklist: what the school still has to do, from the counts and roster loaded below.
+  const [employees, setEmployees] = useState<Employee[] | null>(null);
+  const [setupDismissed, setSetupDismissed] = useState(true);
+  const [parentsTold, setParentsTold] = useState(false);
 
   // A teacher's Students tile opens the same screen admins use (MyStudents), scoped to the classes
   // they teach - the copy says that instead of the school-wide framing.
@@ -247,6 +273,7 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
     { id: 'payroll', title: t('dashboard.features.payroll.title'), icon: 'money-check-alt', description: t('dashboard.features.payroll.description') },
     { id: 'infraExpenses', title: t('dashboard.features.infraExpenses.title'), icon: 'tools', description: t('dashboard.features.infraExpenses.description') },
     { id: 'classes', title: t('dashboard.features.classes.title'), icon: 'chalkboard-teacher', description: t('dashboard.features.classes.description') },
+    { id: 'resources', title: t('dashboard.features.resources.title'), icon: 'photo-video', description: t('dashboard.features.resources.description') },
     { id: 'calls', title: t('dashboard.features.calls.title'), icon: 'video', description: t('dashboard.features.calls.description') },
     { id: 'gamification', title: t('dashboard.features.gamification.title'), icon: 'trophy', description: t('dashboard.features.gamification.description') },
     { id: 'events', title: t('dashboard.features.events.title'), icon: 'calendar-alt', description: t('dashboard.features.events.description') },
@@ -289,6 +316,10 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
   // Teachers and students: the full feature list, narrowed per role.
   const roleFeatures = featureActions
     .filter((feature) => FEATURE_FLAGS.videoCalls || feature.id !== 'calls')
+    .filter((feature) => FEATURE_FLAGS.resourceHub || feature.id !== 'resources')
+    .filter((feature) => !isPublic || feature.id === 'resources' || feature.id === 'gamification')
+    // Students reach Fees and Timetable from the bottom tab bar, so drop the duplicate tiles.
+    .filter((feature) => !(isStudent && (feature.id === 'fees' || feature.id === 'myTimetable')))
     .filter((feature) => {
       if (STUDENT_ONLY_FEATURES.includes(feature.id)) return session.ownerType === 'STUDENT';
       if (TEACHER_AND_STUDENT_FEATURES.includes(feature.id)) return isTeacher || isStudent;
@@ -300,7 +331,7 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
     })
     // My Class is only scoped to the student's own class-section once it's loaded - rather than
     // briefly showing a tile that would route somewhere before we know where.
-    .filter((feature) => !(isStudent && feature.id === 'classes' && !myClassSection))
+    .filter((feature) => !(isStudent && (feature.id === 'classes' || feature.id === 'resources') && !myClassSection))
     .sort((a, b) => {
       const order = isStudent ? STUDENT_TILE_ORDER : isTeacher ? TEACHER_TILE_ORDER : [];
       return tileRank(order, a.id) - tileRank(order, b.id);
@@ -359,93 +390,226 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
           .then((res) => setCounts((prev) => ({ ...prev, students: res.totalElements })))
           .catch(() => setCounts((prev) => ({ ...prev, students: null }))),
         listAllEmployees(schoolId)
-          .then((rows) => setCounts((prev) => ({ ...prev, employees: rows.filter(isActiveEmployee).length })))
+          .then((rows) => {
+            setCounts((prev) => ({ ...prev, employees: rows.filter(isActiveEmployee).length }));
+            setEmployees(rows);
+          })
           .catch(() => setCounts((prev) => ({ ...prev, employees: null }))),
+        // The school's counts and location feed the setup checklist, so they refresh on every return.
+        getSchool(schoolId)
+          .then(setSchool)
+          .catch(() => undefined),
         listVendors(schoolId)
           .then((rows) => setCounts((prev) => ({ ...prev, vendors: rows.length })))
           .catch(() => setCounts((prev) => ({ ...prev, vendors: null }))),
       ]).finally(() => setLoadingCounts(false));
-      getUncoveredPeriods(schoolId, todayIso())
+      const today = todayIso();
+      getUncoveredPeriods(schoolId, today)
         .then((rows) => setCoverNeeded(coverCount(rows)))
         .catch(() => setCoverNeeded(null));
+      getStaffAttendanceRoster(schoolId, today)
+        .then((roster) => setStaffToday({ present: staffPresentCount(roster.entries), total: roster.entries.length }))
+        .catch(() => setStaffToday(undefined));
+      getDayBook(schoolId, today)
+        .then((book) => setCollectedToday(book.totalInflow))
+        .catch(() => setCollectedToday(undefined));
     };
     const unsubscribe = navigation.addListener('focus', load);
     load();
     return unsubscribe;
   }, [schoolId, navigation, isAdmin]);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    AsyncStorage.multiGet([setupDismissedKey(schoolId), parentsToldKey(schoolId)])
+      .then(([[, dismissed], [, told]]) => {
+        setSetupDismissed(dismissed === '1');
+        setParentsTold(told === '1');
+      })
+      .catch(() => setSetupDismissed(false));
+  }, [schoolId, isAdmin]);
+
+  const steps = setupSteps(school, employees, parentsTold);
+  // Only once the school and roster are known - otherwise an established school would see the card flash.
+  const showSetup = isAdmin && !setupDismissed && school !== null && employees !== null && !setupComplete(steps);
+
+  const dismissSetup = () => {
+    setSetupDismissed(true);
+    AsyncStorage.setItem(setupDismissedKey(schoolId), '1').catch(() => undefined);
+  };
+
+  const tellParents = async () => {
+    try {
+      const result = await Share.share({ message: t('setup.parentsMessage', { school: school?.name ?? t('dashboard.fallbackTitle') }) });
+      if (result.action === Share.dismissedAction) return;
+      setParentsTold(true);
+      AsyncStorage.setItem(parentsToldKey(schoolId), '1').catch(() => undefined);
+    } catch {
+      // The share sheet failing to open is not worth an error; the row just stays open.
+    }
+  };
+
+  const openSetupStep = (id: SetupStepId) => {
+    if (id === 'classes') navigation.navigate('ClassSetup');
+    else if (id === 'students') navigation.navigate('StudentImport');
+    else if (id === 'teachers') navigation.navigate('TeacherSetup');
+    else if (id === 'location') navigation.navigate('SchoolLocationSettings');
+    else tellParents();
+  };
+
+  const heroStats: HeroStat[] = [
+    {
+      label: t('dashboard.today.students'),
+      value: loadingCounts && counts.students === null ? null : counts.students === null ? undefined : counts.students.toLocaleString('en-IN'),
+      hint: t('dashboard.today.staffAndVendors', { staff: counts.employees ?? '—', vendors: counts.vendors ?? '—' }),
+    },
+    {
+      label: t('dashboard.today.staffIn'),
+      value: staffToday === null ? null : staffToday === undefined ? undefined : `${staffToday.present}/${staffToday.total}`,
+      hint: staffToday ? t('dashboard.today.staffAway', { count: staffToday.total - staffToday.present }) : undefined,
+    },
+    {
+      label: t('dashboard.today.collected'),
+      value: collectedToday === null ? null : collectedToday === undefined ? undefined : compactInr(collectedToday),
+      hint: t('dashboard.today.collectedHint'),
+    },
+  ];
+
+  const openAskAi = () => navigation.navigate('HelpdeskBot');
+  const tabs: HomeTab[] = isAdmin
+    ? [
+        { key: 'home', label: t('dashboard.tabs.home'), icon: 'home' },
+        { key: 'classes', label: t('dashboard.tabs.classes'), icon: 'chalkboard', onPress: () => navigation.navigate('ClassesList') },
+        { key: 'fees', label: t('dashboard.tabs.fees'), icon: 'rupee-sign', onPress: () => navigation.navigate('FeesHub') },
+        { key: 'people', label: t('dashboard.tabs.people'), icon: 'users', onPress: () => navigation.navigate('EmployeesList') },
+        { key: 'ai', label: t('dashboard.tabs.askAi'), icon: 'robot', onPress: openAskAi },
+      ]
+    : isTeacher
+      ? [
+          { key: 'home', label: t('dashboard.tabs.home'), icon: 'home' },
+          { key: 'classes', label: t('dashboard.tabs.classes'), icon: 'chalkboard', onPress: () => navigation.navigate('ClassesList', { homeroom: myHomeroomSection ?? undefined }) },
+          { key: 'timetable', label: t('dashboard.tabs.timetable'), icon: 'clock', onPress: () => navigation.navigate('MyTimetable') },
+          { key: 'students', label: t('dashboard.tabs.students'), icon: 'user-graduate', onPress: () => navigation.navigate('MyStudents') },
+          { key: 'ai', label: t('dashboard.tabs.askAi'), icon: 'robot', onPress: openAskAi },
+        ]
+      : isPublic
+        ? [{ key: 'home', label: t('dashboard.tabs.home'), icon: 'home' }]
+        : [
+            { key: 'home', label: t('dashboard.tabs.home'), icon: 'home' },
+            { key: 'timetable', label: t('dashboard.tabs.timetable'), icon: 'clock', onPress: () => navigation.navigate('MyTimetable') },
+            { key: 'fees', label: t('dashboard.tabs.fees'), icon: 'rupee-sign', onPress: () => navigation.navigate('MyFees') },
+            { key: 'messages', label: t('dashboard.tabs.messages'), icon: 'comment-dots', onPress: () => navigation.navigate('ConversationsList') },
+            { key: 'ai', label: t('dashboard.tabs.askAi'), icon: 'robot', onPress: openAskAi },
+          ];
+
+  const greeting = t('dashboard.welcome', { name: myName ?? session.username });
+
   return (
     <View style={styles.root}>
       <ScreenHeader
-        title={school?.name ?? t('dashboard.fallbackTitle')}
-        subtitle={t('dashboard.welcome', { name: myName ?? session.username })}
+        title={greeting}
+        subtitle={isPublic ? t('publicLogin.learnerTag') : (school?.name ?? t('dashboard.fallbackTitle'))}
         showBadge={false}
         rightAction={
           <View style={styles.headerActions}>
-            <Pressable
-              style={styles.headerChatButton}
-              onPress={() => navigation.navigate('GlobalSearch')}
-              accessibilityLabel={t('globalSearch.title')}
-            >
-              <FontAwesome5 name="search" size={18} color={colors.white} />
-            </Pressable>
-            <Pressable
-              style={styles.headerChatButton}
-              onPress={() => navigation.navigate('ConversationsList')}
-              accessibilityLabel={t('parentComms.messages')}
-            >
-              <FontAwesome5 name="comment-dots" size={18} color={colors.white} />
-            </Pressable>
+            {!isStudent && (
+              <>
+                <Pressable
+                  style={styles.headerChatButton}
+                  onPress={() => navigation.navigate('GlobalSearch')}
+                  accessibilityLabel={t('globalSearch.title')}
+                >
+                  <FontAwesome5 name="search" size={18} color={colors.textPrimary} />
+                </Pressable>
+                <Pressable
+                  style={styles.headerChatButton}
+                  onPress={() => navigation.navigate('ConversationsList')}
+                  accessibilityLabel={t('parentComms.messages')}
+                >
+                  <FontAwesome5 name="comment-dots" size={18} color={colors.textPrimary} />
+                </Pressable>
+              </>
+            )}
             <Pressable
               style={styles.headerChatButton}
               onPress={() => navigation.navigate('Profile')}
               accessibilityLabel={t('common.profile')}
             >
-              <FontAwesome5 name="user" size={18} color={colors.white} />
+              <FontAwesome5 name="user" size={18} color={colors.textPrimary} />
             </Pressable>
           </View>
         }
-      />
-      {/* Leave room below the last tile so the floating bot button never covers it. */}
-      <ScreenContainer contentContainerStyle={{ paddingBottom: fabBottom + FAB_SIZE + spacing.lg }}>
-        <NotificationPermissionPrompt />
-        {isAdmin && (
-          <View style={styles.statRow}>
-            <StatSummaryCard accentKey="students" icon="user-graduate" label={t('dashboard.features.students.title')} value={counts.students} loading={loadingCounts} />
-            <StatSummaryCard accentKey="employees" icon="id-badge" label={t('dashboard.features.employees.title')} value={counts.employees} loading={loadingCounts} />
-            <StatSummaryCard accentKey="vendors" icon="truck" label={t('dashboard.features.vendors.title')} value={counts.vendors} loading={loadingCounts} />
-          </View>
-        )}
-        {/* The home grid is a fixed 12 tiles, so cover for absent teachers gets its own full-width card. */}
+      >
+        <Text style={styles.headerDate}>{longDate(new Date(), language)}</Text>
+      </ScreenHeader>
+      <ScreenContainer contentContainerStyle={styles.scrollContent}>
+        {isAdmin && <HeroCard stats={heroStats} tint="violet" />}
         {isAdmin && (
           <Pressable
-            style={[styles.coverCard, !!coverNeeded && styles.coverCardAlert]}
+            style={[styles.coverStrip, !coverNeeded && styles.coverStripCalm]}
             onPress={() => navigation.navigate('Substitutions')}
             accessibilityRole="button"
           >
-            <View style={[styles.coverIcon, { backgroundColor: accents.substitutions.light }]}>
-              <FontAwesome5 name="user-clock" size={16} color={accents.substitutions.base} />
+            <View style={styles.coverNumber}>
+              <Text style={[styles.coverNumberText, !coverNeeded && { color: tints.mint.fg }]}>{coverNeeded === null ? '—' : coverNeeded}</Text>
             </View>
-            <View style={styles.coverText}>
-              <Text style={styles.coverTitle}>
-                {coverNeeded ? t('dashboard.cover.needed', { count: coverNeeded }) : t('dashboard.cover.arrange')}
-              </Text>
-              <Text style={styles.coverDescription}>{t('dashboard.features.substitutions.description')}</Text>
+            <View style={styles.listText}>
+              <Text style={styles.listTitle}>{coverNeeded ? t('dashboard.cover.needed', { count: coverNeeded }) : t('dashboard.today.allCovered')}</Text>
+              <Text style={[styles.coverHint, !coverNeeded && { color: tints.mint.fg }]}>{coverNeeded ? t('dashboard.today.actNow') : t('dashboard.features.substitutions.description')}</Text>
             </View>
-            <Text style={styles.coverChevron}>›</Text>
+            <Text style={styles.listChevron}>›</Text>
           </Pressable>
         )}
+        <NotificationPermissionPrompt />
+        {showSetup && <SetupChecklistCard steps={steps} onStep={openSetupStep} onDismiss={dismissSetup} />}
 
-        <Text style={styles.sectionTitle}>{t('dashboard.quickActions')}</Text>
+        {isAdmin && (
+          <>
+            <Text style={styles.sectionTitle}>{t('dashboard.needsYou')}</Text>
+            <View style={styles.listCard}>
+              <Pressable style={styles.listRow} onPress={() => navigation.navigate('Substitutions')} accessibilityRole="button">
+                <View style={[styles.listIcon, !!coverNeeded && styles.listIconAlert]}>
+                  <FontAwesome5 name="user-clock" size={16} color={coverNeeded ? colors.warning : colors.primary} />
+                </View>
+                <View style={styles.listText}>
+                  <Text style={styles.listTitle}>
+                    {coverNeeded ? t('dashboard.cover.needed', { count: coverNeeded }) : t('dashboard.cover.arrange')}
+                  </Text>
+                  <Text style={styles.listDescription}>{t('dashboard.features.substitutions.description')}</Text>
+                </View>
+                <Text style={styles.listChevron}>›</Text>
+              </Pressable>
+              <Pressable style={[styles.listRow, styles.listRowLast]} onPress={() => navigation.navigate('StaffAttendance')} accessibilityRole="button">
+                <View style={styles.listIcon}>
+                  <FontAwesome5 name="clipboard-check" size={16} color={colors.primary} />
+                </View>
+                <View style={styles.listText}>
+                  <Text style={styles.listTitle}>{t('dashboard.features.staffAttendance.title')}</Text>
+                  <Text style={styles.listDescription}>{t('dashboard.features.staffAttendance.description')}</Text>
+                </View>
+                <Text style={styles.listChevron}>›</Text>
+              </Pressable>
+            </View>
+          </>
+        )}
+
+        <Text style={styles.sectionTitle}>{isAdmin ? t('dashboard.allTools') : t('dashboard.quickActions')}</Text>
         <View style={styles.tileGrid}>
-          {visibleFeatures.map((feature) => (
+          {/* AI Tutor (student): first on a school student's grid; the tile itself says when it is premium. */}
+          {isStudent && <TutorTile schoolId={schoolId} onPress={() => navigation.navigate('TutorHome')} />}
+          {visibleFeatures.map((feature, index) => (
             <FeatureTile
               key={feature.id}
               feature={feature}
+              tint={tintAt(index)}
               onPress={() => {
                 const adminSection = session.role === 'ADMIN' ? ADMIN_SECTIONS[feature.id] : undefined;
                 if (adminSection) {
                   navigation.navigate('SectionHub', { section: adminSection });
+                  return;
+                }
+                if (isStudent && myClassSection && feature.id === 'resources') {
+                  navigation.navigate('Resources', { classSection: myClassSection });
                   return;
                 }
                 if (isStudent && myClassSection && feature.id === 'classes') {
@@ -482,18 +646,10 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
           ))}
         </View>
       </ScreenContainer>
-      <Pressable
-        style={[styles.fab, { bottom: fabBottom }]}
-        onPress={() => navigation.navigate('HelpdeskBot')}
-        accessibilityLabel={t('helpdeskBot.title')}
-      >
-        <FontAwesome5 name="robot" size={22} color={colors.white} />
-      </Pressable>
+      <HomeTabBar tabs={tabs} activeKey="home" />
     </View>
   );
 }
-
-const FAB_SIZE = 56;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
@@ -501,64 +657,59 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  headerChatButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#0F1E3D',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  statRow: {
+  headerChatButton: { ...headerButtonStyle, width: 40, height: 40, borderRadius: 14 },
+  headerDate: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
+  scrollContent: { paddingBottom: spacing.xl },
+  coverStrip: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: tints.marigold.bg,
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+  },
+  coverStripCalm: { backgroundColor: tints.mint.bg },
+  coverNumber: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  coverNumberText: { fontFamily: fonts.heading, fontSize: 18, color: tints.marigold.fg },
+  coverHint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: tints.marigold.fg, marginTop: 1 },
+  sectionTitle: {
+    fontFamily: fonts.headingMedium,
+    fontSize: 17,
+    lineHeight: 24,
+    color: colors.textPrimary,
+    marginTop: spacing.lg,
     marginBottom: spacing.md,
   },
-  coverCard: {
+  listCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xxl,
+    overflow: 'hidden',
+  },
+  listRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
     padding: spacing.md,
-    marginBottom: spacing.lg,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    ...softShadow,
+    paddingHorizontal: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.hairline,
   },
-  coverCardAlert: { borderColor: accents.substitutions.base },
-  coverIcon: {
+  listRowLast: { borderBottomWidth: 0 },
+  listIcon: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
+    borderRadius: 14,
+    backgroundColor: tints.violet.bg,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
   },
-  coverText: { flex: 1 },
-  coverTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  coverDescription: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  coverChevron: { fontSize: 22, color: colors.textMuted, marginLeft: spacing.sm },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
+  listIconAlert: { backgroundColor: tints.marigold.bg },
+  listText: { flex: 1 },
+  listTitle: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20, color: colors.textPrimary },
+  listDescription: { fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.textSecondary, marginTop: 1 },
+  listChevron: { fontSize: 22, color: colors.textMuted, marginLeft: spacing.sm },
   tileGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
