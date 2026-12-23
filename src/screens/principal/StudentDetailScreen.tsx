@@ -217,6 +217,9 @@ export function StudentDetailScreen({ route, navigation }: Props) {
           <Field label={t('students.detail.classSection')} value={student.classSectionLabel} />
           <Field label={t('students.detail.dob')} value={student.dob} />
           <Field label={t('students.detail.gender')} value={student.gender} />
+          {!!student.scholarNumber && (
+            <Field label={t('students.detail.scholarNumber')} value={student.scholarNumber} />
+          )}
           {isViewerAdmin && student.registrationNumber && (
             <Field label={t('students.detail.registrationNumber')} value={student.registrationNumber} />
           )}

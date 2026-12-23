@@ -47,6 +47,7 @@ export function StudentFormScreen({ route, navigation }: Props) {
     classSectionId: student?.classSectionId ?? '',
     admissionDate: student?.admissionDate ?? '',
     status: student?.status ?? 'ACTIVE',
+    scholarNumber: student?.scholarNumber ?? '',
   });
   const [submitting, setSubmitting] = useState(false);
   const { showToast } = useToast();
@@ -66,7 +67,10 @@ export function StudentFormScreen({ route, navigation }: Props) {
       showToast(t('students.form.errors.parentContact'), 'error');
       return;
     }
-    const request: StudentRequest = { ...form, parentContact };
+    // Blank on a new student sends nothing; blank on an edit sends '' and clears the old number.
+    const scholarNumber = (form.scholarNumber ?? '').trim();
+    const request: StudentRequest = { ...form, parentContact, scholarNumber };
+    if (!isEdit && !scholarNumber) delete request.scholarNumber;
     if (!isNotBefore(form.admissionDate, form.dob)) {
       showToast(t('students.form.errors.admissionBeforeDob'), 'error');
       return;
@@ -92,6 +96,14 @@ export function StudentFormScreen({ route, navigation }: Props) {
       />
       <ScreenContainer>
         <LabeledInput label={t('students.form.name')} required value={form.name} onChangeText={set('name')} />
+        <LabeledInput
+          label={t('students.form.scholarNumber')}
+          placeholder={t('students.form.scholarNumberHint')}
+          value={form.scholarNumber ?? ''}
+          onChangeText={set('scholarNumber')}
+          maxLength={30}
+          autoCapitalize="characters"
+        />
         <DatePickerField label={t('students.form.dob')} value={form.dob} onChange={set('dob')} maximumDate={new Date()} />
         <Dropdown label={t('students.form.gender')} required value={form.gender} options={GENDER_OPTIONS} onSelect={set('gender')} />
         <LabeledInput label={t('students.form.address')} required value={form.address} onChangeText={set('address')} />

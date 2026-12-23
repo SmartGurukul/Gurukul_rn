@@ -181,3 +181,35 @@ describe('class-section matching', () => {
     }
   });
 });
+
+describe('scholar number column', () => {
+  it('reads an English or Hindi scholar / admission number header and sends the number', () => {
+    const text = [
+      'Scholar No\tStudent Name\tClass\tSection\tGender\tDOB\tFather Name\tMobile\tAdmission Date',
+      '1045.0\tAsha Verma\t5\tA\tF\t12/03/2016\tRamesh\t9876543210\t01/04/2024',
+      '\tRavi Kumar\t5\tA\tM\t02/08/2016\tSuresh\t9876543211\t01/04/2024',
+    ].join('\n');
+    const parsed = parseRoster(text, TODAY);
+    expect(parsed.columns[0]).toBe('scholarNumber');
+    // "Admission Date" is a date, not the admission number.
+    expect(parsed.columns[8]).toBe('ignore');
+    expect(parsed.rows.map((r) => r.scholarNumber)).toEqual(['1045', '']);
+    expect(parsed.rows.every((r) => r.problems.length === 0)).toBe(true);
+
+    const { requests } = toStudentRequests(parsed.rows, [section('5', 'A')], {
+      address: 'Ujjain',
+      admissionDate: '2026-10-15',
+      academicYear: YEAR,
+    });
+    expect(requests[0].scholarNumber).toBe('1045');
+    expect('scholarNumber' in requests[1]).toBe(false);
+  });
+
+  it('knows the Hindi header and keeps a register number with slashes as typed', () => {
+    const text = ['स्कॉलर नंबर,नाम,कक्षा,सेक्शन,लिंग,जन्म तिथि,पिता का नाम,मोबाइल', 'B/2019/045,अनिल,6,A,M,05/06/2015,रामलाल,9876543212'].join('\n');
+    const parsed = parseRoster(text, TODAY);
+    expect(parsed.columns[0]).toBe('scholarNumber');
+    expect(parsed.rows[0].scholarNumber).toBe('B/2019/045');
+    expect(parsed.rows[0].name).toBe('अनिल');
+  });
+});

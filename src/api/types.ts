@@ -141,6 +141,8 @@ export interface Student {
   rollNumber: string;
   /** Only populated for the ADMIN caller; null for anyone else (teacher, student, parent, unauthenticated). */
   registrationNumber: string | null;
+  /** The school's own scholar / admission number, if set (older servers don't send it). */
+  scholarNumber?: string | null;
   name: string;
   dob: string;
   gender: string;
@@ -170,6 +172,8 @@ export interface StudentRequest {
   classSectionId: string;
   admissionDate: string;
   status?: string;
+  /** Optional. On edit: left out keeps the current one, '' clears it. */
+  scholarNumber?: string;
 }
 
 export interface StudentBulkImportRowResult {

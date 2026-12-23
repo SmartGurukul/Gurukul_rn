@@ -20,6 +20,7 @@ export type RosterColumn =
   | 'parentName'
   | 'parentContact'
   | 'address'
+  | 'scholarNumber'
   | 'ignore';
 
 /** Column order assumed when the first line is not a header. */
@@ -50,6 +51,8 @@ export interface RosterRow {
   /** Ten digits once cleaned; '' otherwise. */
   parentContact: string;
   address: string;
+  /** The school's own scholar / admission number; '' when the sheet has none. */
+  scholarNumber: string;
   problems: RosterProblem[];
 }
 
@@ -69,6 +72,8 @@ const HEADER_SYNONYMS: [RosterColumn, string[]][] = [
   ['gender', ['gender', 'sex', 'लिंग']],
   ['dob', ['dob', 'birth', 'जन्म']],
   ['address', ['address', 'पता', 'गांव', 'गाँव', 'village']],
+  // Before 'name' so "Scholar No" / "Admission No" never read as the student column.
+  ['scholarNumber', ['scholar', 'स्कॉलर', 'स्कालर', 'admission', 'adm', 'enrolment', 'enrollment', 'प्रवेश']],
   ['name', ['student', 'name', 'नाम', 'छात्र', 'विद्यार्थी']],
   ['ignore', ['roll', 'sr', 'sno', 'no', 'क्रम', 'रोल', 'admission', 'reg', 'id', 'remarks']],
 ];
@@ -88,6 +93,8 @@ function headerColumn(cell: string): RosterColumn | null {
   const words = normalise(cell);
   if (!words) return null;
   for (const [column, synonyms] of HEADER_SYNONYMS) {
+    // "Admission Date" / "प्रवेश तिथि" is a date, not the admission number.
+    if (column === 'scholarNumber' && /date|तिथि|दिनांक/.test(words)) continue;
     if (synonyms.some((s) => words === s || words.split(' ').includes(s) || words.includes(s))) return column;
   }
   return null;
@@ -182,6 +189,12 @@ export function normaliseDob(cell: string, today: Date = new Date()): string {
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+/** Trims and collapses spaces; drops the ".0" a spreadsheet adds to a whole number ("1045.0" → "1045"). */
+export function normaliseScholarNumber(cell: string): string {
+  const v = cell.trim().replace(/\s+/g, ' ');
+  return /^\d+\.0+$/.test(v) ? v.replace(/\.0+$/, '') : v.slice(0, 30);
+}
+
 /** "Class 5", "5th", "V", "LKG", "Nursery" → the class name as the school's class-sections spell it. */
 export function normaliseClassName(cell: string): string {
   const v = cell.trim().replace(/^(class|std\.?|standard|grade|कक्षा)\s*/i, '').replace(/(st|nd|rd|th)$/i, '').trim();
@@ -224,6 +237,7 @@ export function parseRoster(text: string, today: Date = new Date()): ParsedRoste
       parentName: get('parentName').trim(),
       parentContact: normalisePhone(get('parentContact')),
       address: get('address').trim(),
+      scholarNumber: normaliseScholarNumber(get('scholarNumber')),
       problems: [],
     };
     if (!row.name) row.problems.push('name');
@@ -292,6 +306,7 @@ export function toStudentRequests(
         parentContact: row.parentContact,
         classSectionId,
         admissionDate: defaults.admissionDate,
+        ...(row.scholarNumber ? { scholarNumber: row.scholarNumber } : {}),
       });
       requestLines.push(row.line);
     }
