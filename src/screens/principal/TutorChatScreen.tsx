@@ -28,6 +28,7 @@ import { useTutorVoiceInput } from '../../hooks/useTutorVoiceInput';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { PrincipalStackParamList } from '../../types/principal';
+import { HANDS_FREE_SUPPORTED, readHandsFree, writeHandsFree } from '../../utils/handsFree';
 import { speechLanguageFor } from '../../utils/tutor';
 import { speakTutor, stopTutorSpeech } from '../../utils/tutorSpeech';
 
@@ -37,9 +38,6 @@ type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorChat'>;
 const MAX_MESSAGE_CHARS = 2000;
 const SPEECH_RATE = 0.95;
 /** The web build has no recorder metering, so listening cannot stop by itself there. */
-const HANDS_FREE_SUPPORTED = Platform.OS !== 'web';
-
-const handsFreeKey = (schoolId: string) => `tutor.chat.handsFree:${schoolId}`;
 /** The id of the last companion line read aloud, so opening the chat again does not re-read it. */
 const lastSpokenKey = (schoolId: string) => `tutor.chat.lastSpoken:${schoolId}`;
 
@@ -192,7 +190,7 @@ export function TutorChatScreen({ navigation }: Props) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const pref = HANDS_FREE_SUPPORTED && (await readItem(handsFreeKey(schoolId))) === '1';
+      const pref = (await readHandsFree(schoolId)) === true;
       try {
         const thread = await getTutorChat(schoolId);
         if (cancelled) return;
@@ -246,7 +244,7 @@ export function TutorChatScreen({ navigation }: Props) {
     const next = !handsFree;
     handsFreeRef.current = next;
     setHandsFree(next);
-    writeItem(handsFreeKey(schoolId), next ? '1' : '0');
+    writeHandsFree(schoolId, next);
     if (!next) {
       void cancelRecording();
     } else if (!micHidden && !recording && !sending && !transcribing) {
@@ -348,7 +346,7 @@ export function TutorChatScreen({ navigation }: Props) {
   ) : null;
 
   return (
-    <View style={styles.root} onTouchStart={stopSpeaking}>
+    <View style={styles.root}>
       <ScreenHeader
         title={name}
         subtitle={t('tutor.home.subtitle')}

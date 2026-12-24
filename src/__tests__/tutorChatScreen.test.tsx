@@ -197,7 +197,7 @@ describe('TutorChatScreen', () => {
   });
 
   it('in hands-free mode reads the greeting aloud once, in Hindi when it is in Devanagari, then listens', async () => {
-    await AsyncStorage.setItem('tutor.chat.handsFree:school-1', '1');
+    await AsyncStorage.setItem('tutor.handsFree:school-1', '1');
     tutorApi.getTutorChat.mockResolvedValue({
       ...thread,
       messages: [...thread.messages, message({ id: 'greet-hi', content: 'नमस्ते आशा! आज क्या पढ़ें?', createdAt: '2026-12-10T04:30:00Z' })],
@@ -222,10 +222,10 @@ describe('TutorChatScreen', () => {
   });
 
   it('switching hands-free off is remembered', async () => {
-    await AsyncStorage.setItem('tutor.chat.handsFree:school-1', '1');
+    await AsyncStorage.setItem('tutor.handsFree:school-1', '1');
     const tree = await render();
     await act(async () => press(byTestId(tree, 'tutor-chat-hands-free')));
     expect(byTestId(tree, 'tutor-chat-hands-free').props.accessibilityState).toEqual({ checked: false });
-    expect(await AsyncStorage.getItem('tutor.chat.handsFree:school-1')).toBe('0');
+    expect(await AsyncStorage.getItem('tutor.handsFree:school-1')).toBe('0');
   });
 });

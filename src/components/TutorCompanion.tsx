@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 
@@ -74,6 +75,7 @@ function Dot({ v, x, size, color }: { v: Animated.Value; x: number; size: number
 }
 
 export function TutorCompanion({ state, size = 160, look = 'VIOLET' }: { state: CompanionState; size?: number; look?: CompanionLook }) {
+  const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
   const { body: VIOLET, deep: VIOLET_DEEP, face: FACE } = COMPANION_PALETTES[look] ?? COMPANION_PALETTES.VIOLET;
 
@@ -206,7 +208,12 @@ export function TutorCompanion({ state, size = 160, look = 'VIOLET' }: { state: 
   const happy = state === 'celebrate';
 
   return (
-    <View style={{ width: size, height: size }} accessibilityRole="image" accessibilityLabel="Tutor">
+    <View
+      style={{ width: size, height: size }}
+      accessibilityRole="image"
+      accessibilityLabel={t(`tutor.companion.a11y.${state}`)}
+      accessibilityLiveRegion="polite"
+    >
       {/* Listening pulse ring */}
       <Animated.View
         pointerEvents="none"
