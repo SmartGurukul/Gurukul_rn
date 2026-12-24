@@ -16,13 +16,12 @@ import { useSchoolId } from '../../context/SchoolContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { PrincipalStackParamList } from '../../types/principal';
-import { masteryPercent } from '../../utils/tutor';
+import { MASTERED, masteryPercent } from '../../utils/tutor';
 import { masteryColor, masteryLevel } from '../../utils/tutorReport';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorTopicJourney'>;
 
 const TUTOR_ACCENT = { base: tints.violet.fg, light: tints.violet.bg };
-const MASTERED = 0.8;
 
 /**
  * The chapter's knowledge points as a strip of small chips, grey before the student has met a

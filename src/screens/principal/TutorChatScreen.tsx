@@ -152,7 +152,8 @@ export function TutorChatScreen({ navigation }: Props) {
       try {
         const result = await sendTutorChat(schoolId, content);
         setMessages((prev) => mergeMessages(prev, [result.studentMessage, result.reply]));
-        if (result.suggestedChapter) setSuggested(result.suggestedChapter);
+        // Reflect the latest reply: show its suggestion, or clear a stale one when it has none.
+        setSuggested(result.suggestedChapter ?? null);
         // A spoken question gets a spoken answer even with hands-free off.
         if (activeRef.current && (handsFreeRef.current || viaVoice)) speak(result.reply);
       } catch (e) {

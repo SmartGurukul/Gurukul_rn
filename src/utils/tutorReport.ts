@@ -1,5 +1,6 @@
 import type { TutorReport, TutorStage, TutorTurnView } from '../api/types';
 import { colors } from '../theme/colors';
+import { MASTERED, MASTERY_LOW } from './tutor';
 
 /**
  * Pure helpers behind the parent's AI Tutor report and the transcript screen (workspace
@@ -11,8 +12,8 @@ export type MasteryLevel = 'none' | 'low' | 'mid' | 'high';
 
 export function masteryLevel(mastery: number | null | undefined): MasteryLevel {
   if (mastery === null || mastery === undefined || Number.isNaN(mastery)) return 'none';
-  if (mastery < 0.4) return 'low';
-  if (mastery < 0.7) return 'mid';
+  if (mastery < MASTERY_LOW) return 'low';
+  if (mastery < MASTERED) return 'mid';
   return 'high';
 }
 

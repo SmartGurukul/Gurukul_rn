@@ -14,11 +14,11 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { useSchoolId } from '../../context/SchoolContext';
 import { colors, spacing, tints } from '../../theme/colors';
 import type { PrincipalStackParamList } from '../../types/principal';
+import { MASTERED } from '../../utils/tutor';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorChapterJourney'>;
 
 const TUTOR_ACCENT = { base: tints.violet.fg, light: tints.violet.bg };
-const MASTERED = 0.8;
 
 /** A subject's chapters as a journey: locked chapters (not ingested) sit at the bottom, greyed. */
 export function TutorChapterJourneyScreen({ route, navigation }: Props) {
