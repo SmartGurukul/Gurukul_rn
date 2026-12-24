@@ -535,7 +535,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
             <Text style={styles.xpText}>{t('tutor.session.xp', { xp: session.xpAwarded })}</Text>
           </View>
         )}
-        <Pressable style={styles.primaryButton} onPress={() => navigation.navigate('TutorChapters')} accessibilityRole="button">
+        <Pressable style={styles.primaryButton} onPress={() => navigation.navigate('TutorSubjects')} accessibilityRole="button">
           <Text style={styles.primaryButtonText}>{t('tutor.session.backToChapters')}</Text>
         </Pressable>
         <Pressable style={styles.secondaryButton} onPress={() => navigation.navigate('TutorSessions')} accessibilityRole="button">

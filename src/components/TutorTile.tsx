@@ -16,7 +16,7 @@ interface Props {
 /**
  * The AI Tutor tile on a student's home: a violet block like the other tools, with a "Premium"
  * chip until the school switches the tutor on for this student. Access loads lazily and quietly:
- * the tile opens the chapters screen either way, which explains a locked state properly.
+ * the tile opens the tutor home either way, which explains a locked state properly.
  */
 export function TutorTile({ schoolId, onPress }: Props) {
   const { t } = useTranslation();

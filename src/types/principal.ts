@@ -296,7 +296,6 @@ export type PrincipalStackParamList = {
   /** A chapter's topics as a journey; a topic starts a focused session. */
   TutorTopicJourney: { chapterId: string; chapterNumber: number; chapterTitle: string; subjectName: string };
   /** The student's chapters and access state (legacy grouped list; still reachable). */
-  TutorChapters: undefined;
   /** A live session. `session` is the view the start call returned; left out, the screen fetches it. */
   TutorSession: { sessionId: string; session?: TutorSessionView };
   /** The student's past sessions. */

@@ -4127,6 +4127,8 @@
       "changed": "You're now learning the {{board}} books"
     },
     "map": {
+      "title": "Your knowledge map",
+      "legendHint": "Tap a block to see the concept",
       "show": "Show points",
       "retry": "Couldn't load the points. Tap to try again",
       "mastery": "{{percent}}% mastered",
@@ -4186,7 +4188,7 @@
       "endConfirm": "End",
       "endedTitle": "Session complete",
       "xp": "+{{xp}} XP",
-      "backToChapters": "Back to chapters",
+      "backToChapters": "Keep learning",
       "seeSessions": "See my sessions",
       "fromTextbook": "From your textbook",
       "page": "Page {{page}}",
