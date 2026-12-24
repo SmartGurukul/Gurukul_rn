@@ -20,7 +20,8 @@ type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorChapterJourne
 
 const TUTOR_ACCENT = { base: tints.violet.fg, light: tints.violet.bg };
 
-/** A subject's chapters as a journey: locked chapters (not ingested) sit at the bottom, greyed. */
+/** A subject's chapters as a journey, in chapter order; ones not ready yet (not ingested, or the
+ * student is locked out) show greyed and locked in place. */
 export function TutorChapterJourneyScreen({ route, navigation }: Props) {
   const { subjectKey, subjectName } = route.params;
   const { t } = useTranslation();

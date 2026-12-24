@@ -36,11 +36,8 @@ export function masteryLabelKey(level: MasteryLevel): string {
   return `tutorParent.mastery.${level}`;
 }
 
-/** Mastery as a whole-number percentage, clamped to 0..100; null stays null. */
-export function masteryPercent(mastery: number | null | undefined): number | null {
-  if (mastery === null || mastery === undefined || Number.isNaN(mastery)) return null;
-  return Math.round(Math.min(1, Math.max(0, mastery)) * 100);
-}
+/** Mastery as a whole-number percentage (single source in utils/tutor), re-exported for callers here. */
+export { masteryPercent } from './tutor';
 
 export interface QuizBar {
   weekStart: string;
