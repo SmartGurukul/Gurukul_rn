@@ -10,6 +10,17 @@ import type {
 /** The four stages of a session in the order the tutor moves through them. */
 export const TUTOR_STAGES: TutorStage[] = ['RECAP', 'TEACH', 'PRACTICE', 'CLOSE'];
 
+/**
+ * A topic/chapter counts as "mastered" (journey node done, report band green) at this mastery. It
+ * matches the server's own mastered line, so a point the backend counts as mastered reads the same
+ * on the journey and in the parent report. Kept below the old 0.8 because the mastery EMA (starts at
+ * 0.5, alpha 0.3) needs several correct answers to climb, which made 0.8 feel unreachable.
+ */
+export const MASTERED = 0.6;
+
+/** Below this, a mastery band is "low" (red); between this and MASTERED it is "mid" (marigold). */
+export const MASTERY_LOW = 0.4;
+
 /** Translation key for a stage's short label (the stage strip above the chat). */
 export function stageLabelKey(stage: TutorStage): string {
   return `tutor.stage.${stage.toLowerCase()}`;
