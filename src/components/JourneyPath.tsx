@@ -93,22 +93,26 @@ export function JourneyPath({ nodes, accent }: { nodes: JourneyNode[]; accent: {
             <Text style={styles.masteryText}>{`${percent}%`}</Text>
           </View>
         ) : null}
-        <Pressable
+        {/* Visual only: the whole step row (below) is the single press target, so the CTA is not its
+            own button - that avoids two overlapping tap targets and a doubled screen-reader announce. */}
+        <View
           style={[styles.cta, isCurrent ? { backgroundColor: accent.base, borderColor: accent.base } : { borderColor: accent.base }, !pressable && styles.ctaDim]}
-          onPress={node.onPress}
-          disabled={!pressable}
-          accessibilityRole="button"
-          accessibilityLabel={node.ctaLabel}
         >
           {node.ctaIcon ? <FontAwesome5 name={node.ctaIcon} size={11} color={isCurrent ? colors.white : accent.base} /> : null}
           <Text style={[styles.ctaText, { color: isCurrent ? colors.white : accent.base }]}>{node.ctaLabel}</Text>
-        </Pressable>
+        </View>
       </View>
     );
 
     return (
       <View key={node.key}>
-        <Pressable style={styles.step} onPress={node.onPress} disabled={!pressable} accessibilityRole="button">
+        <Pressable
+          style={styles.step}
+          onPress={node.onPress}
+          disabled={!pressable}
+          accessibilityRole="button"
+          accessibilityLabel={`${node.title}. ${node.ctaLabel}`}
+        >
           {side === 'left' ? (
             <>
               {thumbnail}

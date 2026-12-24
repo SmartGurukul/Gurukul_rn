@@ -3996,6 +3996,13 @@
   "tutor": {
     "title": "AI Tutor",
     "companion": {
+      "a11y": {
+        "idle": "Tutor, waiting",
+        "listening": "Tutor, listening",
+        "thinking": "Tutor, thinking",
+        "speaking": "Tutor, speaking",
+        "celebrate": "Tutor, celebrating"
+      },
       "friend": "there",
       "greetingNew": "Hi {{name}}! Let's start {{focusTopic}}.",
       "greetingReturning": "Hi {{name}} — last time we worked on {{lastTopic}}. Ready for {{focusTopic}}?",
