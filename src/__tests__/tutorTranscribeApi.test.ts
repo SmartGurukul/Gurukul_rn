@@ -1,4 +1,4 @@
-import { api, SLOW_TIMEOUT_MS } from '../api/client';
+import { api } from '../api/client';
 import { transcribeTutorAudio } from '../api/tutor';
 
 jest.mock('../api/authStorage', () => ({ setStoredSession: jest.fn() }));
@@ -7,35 +7,32 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('../api/client', () => {
   const actual = jest.requireActual('../api/client');
-  return { ...actual, api: { ...actual.api, post: jest.fn() } };
+  return { ...actual, api: { ...actual.api, uploadFile: jest.fn() } };
 });
 
-const post = api.post as jest.Mock;
+const uploadFile = api.uploadFile as jest.Mock;
 
 beforeEach(() => {
-  post.mockReset();
-  post.mockResolvedValue({ text: 'hello' });
+  uploadFile.mockReset();
+  uploadFile.mockResolvedValue({ text: 'hello' });
 });
 
 describe('transcribeTutorAudio', () => {
-  it('sends a fresh multipart body each time, with the slow timeout', async () => {
+  it('streams the clip to /transcribe under the "audio" field for the school', async () => {
     await transcribeTutorAudio('school-1', { uri: 'file:///clip.m4a', name: 'answer.m4a', type: 'audio/m4a' });
-    const [path, body, schoolId, opts] = post.mock.calls[0];
+    const [path, fileUri, options] = uploadFile.mock.calls[0];
     expect(path).toBe('/api/v1/tutor/transcribe');
-    expect(schoolId).toBe('school-1');
-    expect(opts).toEqual({ timeoutMs: SLOW_TIMEOUT_MS });
-    expect(typeof body).toBe('function');
-    const first = body();
-    const second = body();
-    expect(first).toBeInstanceOf(FormData);
-    expect(second).not.toBe(first);
+    expect(fileUri).toBe('file:///clip.m4a');
+    expect(options).toEqual({ schoolId: 'school-1', fieldName: 'audio', mimeType: 'audio/m4a' });
   });
 
   it('adds file:// to a bare path so iOS can read the clip', async () => {
-    const append = jest.spyOn(FormData.prototype, 'append');
     await transcribeTutorAudio('school-1', { uri: '/var/mobile/clip.m4a', name: 'answer.m4a', type: 'audio/m4a' });
-    post.mock.calls[0][1]();
-    expect(append).toHaveBeenCalledWith('audio', { uri: 'file:///var/mobile/clip.m4a', name: 'answer.m4a', type: 'audio/m4a' });
-    append.mockRestore();
+    expect(uploadFile.mock.calls[0][1]).toBe('file:///var/mobile/clip.m4a');
+  });
+
+  it('defaults the mime type when none is given', async () => {
+    await transcribeTutorAudio('school-1', { uri: 'file:///clip.m4a', name: 'answer.m4a', type: '' });
+    expect(uploadFile.mock.calls[0][2].mimeType).toBe('audio/m4a');
   });
 });
