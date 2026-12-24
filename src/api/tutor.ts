@@ -1,4 +1,4 @@
-import { api, SLOW_TIMEOUT_MS } from './client';
+import { api } from './client';
 import type {
   TutorAccess,
   TutorChapterMap,
@@ -98,17 +98,16 @@ export function answerWeeklyTutorQuiz(schoolId: string, req: TutorQuizAnswersReq
  * TUTOR_STT_UNAVAILABLE means no speech provider is configured; the screen falls back to typing.
  */
 export function transcribeTutorAudio(schoolId: string, file: { uri: string; name: string; type: string }) {
-  // iOS needs a file:// URI for a multipart part; a bare path makes fetch fail as "Network request failed".
+  // iOS needs a file:// URI to read the clip off disk; a bare path fails as "Network request failed".
   const uri = file.uri.startsWith('/') ? `file://${file.uri}` : file.uri;
-  // A fresh FormData for every send: after a 401 the request is sent again, and a multipart body
-  // that was already streamed once cannot be streamed a second time on every platform.
-  const form = () => {
-    const f = new FormData();
-    f.append('audio', { ...file, uri } as unknown as Blob);
-    return f;
-  };
-  // Speech-to-text on the server can take a while for a long clip.
-  return api.post<TutorTranscription>('/api/v1/tutor/transcribe', form, schoolId, { timeoutMs: SLOW_TIMEOUT_MS });
+  // Stream the clip straight from disk (expo-file-system) rather than a FormData {uri,name,type}
+  // pseudo-blob: under the New Architecture the global fetch rejects that part with "Unsupported
+  // form-data part implementation", so the clip never left the phone. The server reads field 'audio'.
+  return api.uploadFile<TutorTranscription>('/api/v1/tutor/transcribe', uri, {
+    schoolId,
+    fieldName: 'audio',
+    mimeType: file.type || 'audio/m4a',
+  });
 }
 
 /**

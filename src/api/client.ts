@@ -1,3 +1,5 @@
+import { File, UploadType } from 'expo-file-system';
+
 import { setStoredSession } from './authStorage';
 import type { ApiResponse, LoginResponse, PagedResponse } from './types';
 
@@ -339,6 +341,71 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return json.data as T;
 }
 
+interface UploadOptions {
+  schoolId?: string;
+  /** The multipart field name the server reads the file from (e.g. 'audio'). */
+  fieldName: string;
+  mimeType?: string;
+  /** Extra text fields to send alongside the file. */
+  parameters?: Record<string, string>;
+}
+
+/**
+ * Upload a local file as multipart/form-data. Streams the file from disk with expo-file-system
+ * rather than appending a `{uri, name, type}` pseudo-blob to a FormData: under the New Architecture
+ * the global fetch rejects that pseudo-blob with "Unsupported form-data part implementation", so a
+ * voice clip never reached the server. Reuses the same access-token refresh and 401-retry as every
+ * other call, and throws ApiError on a non-2xx / unsuccessful envelope just like rawRequest.
+ */
+async function uploadFile<T>(path: string, fileUri: string, options: UploadOptions): Promise<T> {
+  await ensureFreshAccessToken();
+
+  const attempt = async () => {
+    const tokenUsed = currentSession?.token ?? null;
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (options.schoolId) headers['X-School-Id'] = options.schoolId;
+    if (tokenUsed) headers['Authorization'] = `Bearer ${tokenUsed}`;
+    const result = await new File(fileUri).upload(`${getBaseUrl()}${path}`, {
+      httpMethod: 'POST',
+      uploadType: UploadType.MULTIPART,
+      fieldName: options.fieldName,
+      mimeType: options.mimeType,
+      headers,
+      parameters: options.parameters,
+    });
+    return { result, tokenUsed };
+  };
+
+  let { result, tokenUsed } = await attempt();
+
+  if (result.status === 401 && currentSession && tokenUsed) {
+    if (!currentSession.refreshToken) {
+      expireSession();
+      throw new SessionExpiredError();
+    }
+    if (tokenUsed === currentSession.token || refreshInFlight) await refreshSession();
+    ({ result } = await attempt());
+  }
+
+  let json: any = {};
+  try {
+    json = JSON.parse(result.body);
+  } catch {
+    // Non-JSON body (e.g. an nginx 413/502 HTML page): fall through to the error below.
+  }
+
+  if (result.status < 200 || result.status >= 300 || !json.success) {
+    throw new ApiError(
+      json.message ?? `Request failed with status ${result.status}`,
+      result.status,
+      json.errorCode ?? undefined,
+      json.data ?? undefined
+    );
+  }
+
+  return json.data as T;
+}
+
 // Paginated list endpoints keep `data` as the bare row array (so old, un-updated app builds keep
 // working unchanged) and carry `hasNext`/`totalElements` as siblings on the envelope rather than
 // nested under `data` - deliberately reverted from a nested `data.content` shape once it was clear
@@ -366,4 +433,5 @@ export const api = {
   patch: <T>(path: string, body: unknown, schoolId: string) =>
     request<T>(path, { method: 'PATCH', body, schoolId }),
   delete: <T>(path: string, schoolId: string) => request<T>(path, { method: 'DELETE', schoolId }),
+  uploadFile: <T>(path: string, fileUri: string, options: UploadOptions) => uploadFile<T>(path, fileUri, options),
 };
