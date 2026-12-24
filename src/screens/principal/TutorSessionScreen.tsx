@@ -37,16 +37,18 @@ import {
   hintTagKey,
   JUST_TELL_ME_MESSAGE,
   latestTutorTurn,
+  speechLanguageFor,
   stageLabelKey,
   stuckOnPoint,
   TUTOR_STAGES,
   visibleTurns,
 } from '../../utils/tutor';
+import { HANDS_FREE_SUPPORTED, readHandsFree, writeHandsFree } from '../../utils/handsFree';
 import { speakTutor, stopTutorSpeech } from '../../utils/tutorSpeech';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorSession'>;
 
-const SPEECH_OPTIONS = { language: 'en-IN', rate: 0.95 };
+const SPEECH_OPTIONS = { rate: 0.95 };
 
 /**
  * A live tutoring session: the turns so far, the stage strip, the tutor's citations, and a
@@ -115,7 +117,17 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   }, [schoolId]);
   // Hands-free: once the tutor finishes speaking, listening starts on its own and stops after a pause.
   // On for voice sessions; the student can switch it off, and the web build has no metering.
-  const [handsFree, setHandsFree] = useState(Platform.OS !== 'web');
+  // Default on for voice; a saved choice (shared with the companion chat) overrides it.
+  const [handsFree, setHandsFree] = useState(HANDS_FREE_SUPPORTED);
+  useEffect(() => {
+    let active = true;
+    readHandsFree(schoolId).then((pref) => {
+      if (active && pref !== null) setHandsFree(pref);
+    });
+    return () => {
+      active = false;
+    };
+  }, [schoolId]);
   // Set while a reply is being read aloud, so hands-free knows a turn just ended when it stops.
   const wasSpeaking = useRef(false);
 
@@ -161,6 +173,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     if (!speakOn) return;
     speakTutor(latest.content, {
       ...SPEECH_OPTIONS,
+      language: speechLanguageFor(latest.content),
       schoolId,
       natural: naturalVoiceRef.current,
       onDone: () => setSpeaking(false),
@@ -206,6 +219,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
       if (mode === 'VOICE' && speakOn && !hasTutorTurn && !latestTutorTurn(turns)) {
         speakTutor(text, {
           ...SPEECH_OPTIONS,
+          language: speechLanguageFor(text),
           schoolId,
           natural: naturalVoiceRef.current,
           onDone: () => setSpeaking(false),
@@ -323,7 +337,17 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     naturalVoiceRef.current = naturalVoice;
   }, [naturalVoice]);
 
-  // Hands-free start: the moment the tutor's voice stops, listen for the student's answer.
+  // Hands-free start: the moment the tutor's voice stops, listen for the student's answer. The gate
+  // is read through a ref kept current every render, so the effect can depend only on `speaking`
+  // without ever acting on a stale snapshot of the other conditions.
+  const restartListening = useRef<() => void>(() => {});
+  useEffect(() => {
+    restartListening.current = () => {
+      if (handsFree && viewMode === 'companion' && !micHidden && !ended && !recording && !transcribing && !sending && session?.mode === 'VOICE' && !diagnostic) {
+        void startRecording();
+      }
+    };
+  });
   useEffect(() => {
     if (speaking) {
       wasSpeaking.current = true;
@@ -331,10 +355,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     }
     if (!wasSpeaking.current) return;
     wasSpeaking.current = false;
-    if (handsFree && viewMode === 'companion' && !micHidden && !ended && !recording && !transcribing && !sending && session?.mode === 'VOICE' && !diagnostic) {
-      void startRecording();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    restartListening.current();
   }, [speaking]);
 
   const confirmEnd = () => {
@@ -599,7 +620,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
           )}
           {!recording && !micHidden && Platform.OS !== 'web' && (
             <Pressable
-              onPress={() => setHandsFree((on) => !on)}
+              onPress={() => setHandsFree((on) => { const next = !on; writeHandsFree(schoolId, next); return next; })}
               accessibilityRole="switch"
               accessibilityState={{ checked: handsFree }}
               style={[styles.handsFree, handsFree && styles.handsFreeOn]}

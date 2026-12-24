@@ -1,4 +1,5 @@
 import { FontAwesome5 } from '@expo/vector-icons';
+import { useId } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
@@ -45,6 +46,8 @@ export interface JourneyNode {
 export function JourneyPath({ nodes, accent }: { nodes: JourneyNode[]; accent: { base: string; light: string } }) {
   const width = useAppWidth();
   const contentWidth = width - spacing.lg * 2;
+  // Unique per instance so the grid <Pattern> id never collides when two journeys mount together.
+  const gridId = `journey-grid-${useId().replace(/:/g, '')}`;
 
   const renderNode = (node: JourneyNode, index: number) => {
     const side = stepSide(index);
@@ -93,22 +96,26 @@ export function JourneyPath({ nodes, accent }: { nodes: JourneyNode[]; accent: {
             <Text style={styles.masteryText}>{`${percent}%`}</Text>
           </View>
         ) : null}
-        <Pressable
+        {/* Visual only: the whole step row (below) is the single press target, so the CTA is not its
+            own button - that avoids two overlapping tap targets and a doubled screen-reader announce. */}
+        <View
           style={[styles.cta, isCurrent ? { backgroundColor: accent.base, borderColor: accent.base } : { borderColor: accent.base }, !pressable && styles.ctaDim]}
-          onPress={node.onPress}
-          disabled={!pressable}
-          accessibilityRole="button"
-          accessibilityLabel={node.ctaLabel}
         >
           {node.ctaIcon ? <FontAwesome5 name={node.ctaIcon} size={11} color={isCurrent ? colors.white : accent.base} /> : null}
           <Text style={[styles.ctaText, { color: isCurrent ? colors.white : accent.base }]}>{node.ctaLabel}</Text>
-        </Pressable>
+        </View>
       </View>
     );
 
     return (
       <View key={node.key}>
-        <Pressable style={styles.step} onPress={node.onPress} disabled={!pressable} accessibilityRole="button">
+        <Pressable
+          style={styles.step}
+          onPress={node.onPress}
+          disabled={!pressable}
+          accessibilityRole="button"
+          accessibilityLabel={`${node.title}. ${node.ctaLabel}`}
+        >
           {side === 'left' ? (
             <>
               {thumbnail}
@@ -142,11 +149,11 @@ export function JourneyPath({ nodes, accent }: { nodes: JourneyNode[]; accent: {
     <View style={styles.journey}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
         <Defs>
-          <Pattern id="journey-grid-tutor" width={GRID} height={GRID} patternUnits="userSpaceOnUse">
+          <Pattern id={gridId} width={GRID} height={GRID} patternUnits="userSpaceOnUse">
             <Path d={`M ${GRID} 0 L 0 0 0 ${GRID}`} fill="none" stroke={colors.border} strokeWidth={1} />
           </Pattern>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#journey-grid-tutor)" opacity={0.45} />
+        <Rect width="100%" height="100%" fill={`url(#${gridId})`} opacity={0.45} />
       </Svg>
       {nodes.map(renderNode)}
     </View>

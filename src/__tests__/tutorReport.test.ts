@@ -21,8 +21,8 @@ describe('masteryLevel / masteryColor / masteryPercent', () => {
     expect(masteryLevel(0)).toBe('low');
     expect(masteryLevel(0.39)).toBe('low');
     expect(masteryLevel(0.4)).toBe('mid');
-    expect(masteryLevel(0.69)).toBe('mid');
-    expect(masteryLevel(0.7)).toBe('high');
+    expect(masteryLevel(0.59)).toBe('mid');
+    expect(masteryLevel(0.6)).toBe('high');
     expect(masteryLevel(1)).toBe('high');
   });
 

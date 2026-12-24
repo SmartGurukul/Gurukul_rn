@@ -3996,6 +3996,13 @@
   "tutor": {
     "title": "AI ट्यूटर",
     "companion": {
+      "a11y": {
+        "idle": "ट्यूटर, प्रतीक्षा में",
+        "listening": "ट्यूटर, सुन रहा है",
+        "thinking": "ट्यूटर, सोच रहा है",
+        "speaking": "ट्यूटर, बोल रहा है",
+        "celebrate": "ट्यूटर, खुश"
+      },
       "friend": "दोस्त",
       "greetingNew": "नमस्ते {{name}}! चलो {{focusTopic}} शुरू करते हैं।",
       "greetingReturning": "नमस्ते {{name}} — पिछली बार हमने {{lastTopic}} पढ़ा था। {{focusTopic}} के लिए तैयार हो?",
