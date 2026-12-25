@@ -10,7 +10,8 @@ import type { TutorAccess, TutorCompanionHome, TutorTodayLesson } from '../../ap
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
-import { COMPANION_PALETTES, TutorCompanion } from '../../components/TutorCompanion';
+import { COMPANION_PALETTES } from '../../components/TutorCompanion';
+import { TutorAvatar } from '../../components/tutor/TutorAvatar';
 import { useSchoolId } from '../../context/SchoolContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
@@ -206,7 +207,7 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
             {inClass}
             <View style={[styles.stage, { backgroundColor: COMPANION_PALETTES[look].face }]} testID="tutor-home-stage">
               <View style={[styles.halo, { backgroundColor: COMPANION_PALETTES[look].body }]} />
-              <TutorCompanion state={allowed ? 'idle' : 'thinking'} size={188} look={look} />
+              <TutorAvatar state={allowed ? 'idle' : 'thinking'} size={188} look={look} />
               {companion && (
                 <View style={styles.chips}>
                   <View style={styles.chip} testID="tutor-home-streak">

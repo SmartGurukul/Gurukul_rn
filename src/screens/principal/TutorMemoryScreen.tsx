@@ -10,7 +10,7 @@ import type { TutorCompanionHome } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { TutorCompanion } from '../../components/TutorCompanion';
+import { TutorAvatar } from '../../components/tutor/TutorAvatar';
 import { useSchoolId } from '../../context/SchoolContext';
 import { useToast } from '../../context/ToastContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
@@ -83,7 +83,7 @@ export function TutorMemoryScreen({ navigation }: Props) {
         ) : (
           <>
             <View style={styles.hero}>
-              <TutorCompanion state={memory ? 'idle' : 'thinking'} size={96} look={home?.companion?.look ?? 'VIOLET'} />
+              <TutorAvatar state={memory ? 'idle' : 'thinking'} size={96} look={home?.companion?.look ?? 'VIOLET'} />
               <Text style={styles.heroText}>{t('tutor.memory.intro', { name })}</Text>
             </View>
             {memory ? (
