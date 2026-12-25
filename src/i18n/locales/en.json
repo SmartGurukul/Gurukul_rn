@@ -4043,6 +4043,7 @@
     "setup": {
       "titleFirst": "Meet your tutor",
       "titleEdit": "Your tutor",
+      "character": "Pick a character",
       "look": "Pick a look",
       "name": "Give it a name",
       "namePlaceholder": "A name, up to 24 letters",

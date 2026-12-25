@@ -13,6 +13,7 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { COMPANION_PALETTES } from '../../components/TutorCompanion';
 import { TutorAvatar } from '../../components/tutor/TutorAvatar';
+import { DEFAULT_CHARACTER, TUTOR_CHARACTERS } from '../../components/tutor/characters';
 import { useSchoolId } from '../../context/SchoolContext';
 import { useToast } from '../../context/ToastContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
@@ -46,6 +47,7 @@ export function TutorCompanionSetupScreen({ navigation, route }: Props) {
   const [look, setLook] = useState<TutorCompanionLook>('VIOLET');
   const [name, setName] = useState('');
   const [personality, setPersonality] = useState<TutorCompanionPersonality>('CHEERFUL');
+  const [character, setCharacter] = useState<string>(DEFAULT_CHARACTER);
   const [loading, setLoading] = useState(!first);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +90,7 @@ export function TutorCompanionSetupScreen({ navigation, route }: Props) {
         setLook(home.companion.look);
         setName(home.companion.name);
         setPersonality(home.companion.personality);
+        setCharacter(home.companion.character ?? DEFAULT_CHARACTER);
       })
       .catch((e) => active && setError(getErrorMessage(e)))
       .finally(() => active && setLoading(false));
@@ -104,7 +107,7 @@ export function TutorCompanionSetupScreen({ navigation, route }: Props) {
     setSaving(true);
     setError(null);
     try {
-      await saveMyTutorCompanion(schoolId, { name: trimmed, look, personality });
+      await saveMyTutorCompanion(schoolId, { name: trimmed, look, personality, character });
       showToast(first ? t('tutor.setup.hatched', { name: trimmed }) : t('tutor.setup.saved'), 'success');
       navigation.goBack();
     } catch (e) {
@@ -123,26 +126,50 @@ export function TutorCompanionSetupScreen({ navigation, route }: Props) {
         ) : (
           <>
             <View style={[styles.stage, { backgroundColor: COMPANION_PALETTES[look].face }]}>
-              <TutorAvatar state="celebrate" size={160} look={look} />
+              <TutorAvatar state="celebrate" size={160} look={look} character={character} />
               <Text style={styles.preview}>{trimmed || t('tutor.home.unnamed')}</Text>
             </View>
 
-            <Text style={styles.label}>{t('tutor.setup.look')}</Text>
-            <View style={styles.swatches}>
-              {LOOKS.map((option) => (
+            <Text style={styles.label}>{t('tutor.setup.character')}</Text>
+            <View style={styles.characters}>
+              {TUTOR_CHARACTERS.map((c) => (
                 <Pressable
-                  key={option}
-                  onPress={() => setLook(option)}
+                  key={c.key}
+                  onPress={() => setCharacter(c.key)}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: look === option }}
-                  accessibilityLabel={t(`tutor.setup.looks.${option}`)}
-                  testID={`tutor-setup-look-${option}`}
-                  style={[styles.swatch, { backgroundColor: COMPANION_PALETTES[option].body }, look === option && styles.swatchOn]}
+                  accessibilityState={{ selected: character === c.key }}
+                  accessibilityLabel={c.name}
+                  testID={`tutor-setup-character-${c.key}`}
+                  style={[styles.characterTile, character === c.key && styles.characterTileOn]}
                 >
-                  {look === option ? <FontAwesome5 name="check" size={14} color={colors.white} /> : null}
+                  <TutorAvatar state="idle" size={54} look={look} character={c.key} />
+                  <Text style={[styles.characterName, character === c.key && styles.characterNameOn]} numberOfLines={1}>
+                    {c.name}
+                  </Text>
                 </Pressable>
               ))}
             </View>
+
+            {character === 'CLASSIC' ? (
+              <>
+                <Text style={styles.label}>{t('tutor.setup.look')}</Text>
+                <View style={styles.swatches}>
+                  {LOOKS.map((option) => (
+                    <Pressable
+                      key={option}
+                      onPress={() => setLook(option)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: look === option }}
+                      accessibilityLabel={t(`tutor.setup.looks.${option}`)}
+                      testID={`tutor-setup-look-${option}`}
+                      style={[styles.swatch, { backgroundColor: COMPANION_PALETTES[option].body }, look === option && styles.swatchOn]}
+                    >
+                      {look === option ? <FontAwesome5 name="check" size={14} color={colors.white} /> : null}
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            ) : null}
 
             {TUTOR_VOICE_SUPPORTED && voices.length > 0 ? (
               <>
@@ -247,6 +274,19 @@ const styles = StyleSheet.create({
   swatches: { flexDirection: 'row', gap: spacing.md },
   swatch: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'transparent' },
   swatchOn: { borderColor: colors.textPrimary },
+  characters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  characterTile: {
+    alignItems: 'center',
+    width: 78,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    backgroundColor: colors.surface,
+  },
+  characterTileOn: { borderColor: colors.primary, backgroundColor: tints.violet.bg },
+  characterName: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.textSecondary, marginTop: spacing.xs },
+  characterNameOn: { color: colors.primary },
   voiceHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: -spacing.xs, marginBottom: spacing.sm },
   voiceList: { gap: spacing.xs },
   voiceRow: {

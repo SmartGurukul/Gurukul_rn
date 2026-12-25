@@ -574,7 +574,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     <ScrollView style={styles.flex} contentContainerStyle={styles.companionContent} keyboardShouldPersistTaps="handled" testID="tutor-companion">
       {diagnosticSummary}
       <View style={styles.companionStage}>
-        <TutorAvatar state={companionState} size={172} look={companion?.look ?? 'VIOLET'} />
+        <TutorAvatar state={companionState} size={172} look={companion?.look ?? 'VIOLET'} character={companion?.character} />
       </View>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
       {sending ? <Text style={styles.companionHint}>{t('tutor.session.thinking')}</Text> : null}

@@ -3158,6 +3158,8 @@ export interface TutorCompanionProfile {
   name: string;
   look: TutorCompanionLook;
   personality: TutorCompanionPersonality;
+  /** Avatar character key (components/tutor/characters); absent from older servers → CLASSIC. */
+  character?: string;
   createdAt: string;
 }
 
@@ -3257,6 +3259,8 @@ export interface TutorCompanionSaveRequest {
   name: string;
   look: TutorCompanionLook;
   personality: TutorCompanionPersonality;
+  /** Avatar character key; omit to keep/use CLASSIC. */
+  character?: string;
 }
 
 export interface TutorChapterOption {

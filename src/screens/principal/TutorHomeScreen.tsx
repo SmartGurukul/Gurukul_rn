@@ -207,7 +207,7 @@ export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: b
             {inClass}
             <View style={[styles.stage, { backgroundColor: COMPANION_PALETTES[look].face }]} testID="tutor-home-stage">
               <View style={[styles.halo, { backgroundColor: COMPANION_PALETTES[look].body }]} />
-              <TutorAvatar state={allowed ? 'idle' : 'thinking'} size={188} look={look} />
+              <TutorAvatar state={allowed ? 'idle' : 'thinking'} size={188} look={look} character={companion?.character} />
               {companion && (
                 <View style={styles.chips}>
                   <View style={styles.chip} testID="tutor-home-streak">

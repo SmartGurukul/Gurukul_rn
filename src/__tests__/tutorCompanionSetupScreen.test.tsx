@@ -81,7 +81,7 @@ describe('TutorCompanionSetupScreen', () => {
     expect(texts(tree)).toContain('Tara');
     await press(tree, 'tutor-setup-save');
 
-    expect(tutorApi.saveMyTutorCompanion).toHaveBeenCalledWith('school-1', { name: 'Tara', look: 'CORAL', personality: 'CALM' });
+    expect(tutorApi.saveMyTutorCompanion).toHaveBeenCalledWith('school-1', { name: 'Tara', look: 'CORAL', personality: 'CALM', character: 'CLASSIC' });
     expect(mockShowToast).toHaveBeenCalledWith('Tara is ready!', 'success');
     expect(navigation.goBack).toHaveBeenCalled();
   });

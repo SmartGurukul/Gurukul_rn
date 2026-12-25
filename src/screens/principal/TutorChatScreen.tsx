@@ -380,7 +380,7 @@ export function TutorChatScreen({ navigation }: Props) {
       >
         <View style={[styles.stage, { backgroundColor: palette.face }]}>
           <View style={[styles.halo, { backgroundColor: palette.body }]} />
-          <TutorAvatar state={companionState} size={84} look={look} />
+          <TutorAvatar state={companionState} size={84} look={look} character={companion?.character} />
           <View style={styles.stageText}>
             <View style={styles.statusRow}>
               <View style={[styles.statusDot, { backgroundColor: recording ? colors.error : palette.body }]} />
