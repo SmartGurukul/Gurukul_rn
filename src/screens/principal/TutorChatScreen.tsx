@@ -1,7 +1,7 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -18,6 +18,8 @@ import {
 import { getErrorMessage } from '../../api/errorMessage';
 import { getTutorChat, sendTutorChat, startTutorSession } from '../../api/tutor';
 import type { TutorChatMessage, TutorCompanionProfile, TutorSuggestedChapter } from '../../api/types';
+import { ConceptDiagram } from '../../components/tutor/ConceptDiagram';
+import { normalizeVisual } from '../../utils/tutorVisual';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
 import { COMPANION_PALETTES, TutorCompanion, type CompanionState } from '../../components/TutorCompanion';
@@ -305,10 +307,18 @@ export function TutorChatScreen({ navigation }: Props) {
   const canSend = !!input.trim() && !sending && !recording && !transcribing;
   const palette = COMPANION_PALETTES[look];
 
+  // The most recent companion line, so only its diagram animates in step with the spoken reply.
+  const newestCompanionId = useMemo(
+    () => [...messages].reverse().find((m) => m.role === 'COMPANION')?.id ?? null,
+    [messages],
+  );
+
   const renderMessage = ({ item }: { item: TutorChatMessage }) => {
     const mine = item.role === 'STUDENT';
+    const visual = mine ? null : normalizeVisual(item.visual);
     return (
       <View style={[styles.turn, mine ? styles.turnMine : styles.turnCompanion]} testID={`tutor-chat-message-${item.id}`}>
+        {visual && <ConceptDiagram visual={visual} playing={speaking && item.id === newestCompanionId} />}
         <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleCompanion]}>
           <Text selectable style={[styles.bubbleText, mine && styles.bubbleTextMine]}>
             {item.content}
