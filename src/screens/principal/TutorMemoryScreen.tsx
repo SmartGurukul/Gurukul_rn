@@ -83,7 +83,7 @@ export function TutorMemoryScreen({ navigation }: Props) {
         ) : (
           <>
             <View style={styles.hero}>
-              <TutorAvatar state={memory ? 'idle' : 'thinking'} size={96} look={home?.companion?.look ?? 'VIOLET'} />
+              <TutorAvatar state={memory ? 'idle' : 'thinking'} size={96} look={home?.companion?.look ?? 'VIOLET'} character={home?.companion?.character} />
               <Text style={styles.heroText}>{t('tutor.memory.intro', { name })}</Text>
             </View>
             {memory ? (
