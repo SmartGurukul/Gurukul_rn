@@ -23,8 +23,9 @@ import { getStudent } from '../../api/students';
 import type { TutorCitation, TutorCompanionProfile, TutorDiagnosticItem, TutorDiagnosticItemResult, TutorSessionView, TutorStage, TutorTurnView } from '../../api/types';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
-import { TutorCompanion, type CompanionState } from '../../components/TutorCompanion';
+import type { CompanionState } from '../../components/TutorCompanion';
 import { ConceptDiagram } from '../../components/tutor/ConceptDiagram';
+import { TutorAvatar } from '../../components/tutor/TutorAvatar';
 import { normalizeVisual } from '../../utils/tutorVisual';
 import { useSchoolId } from '../../context/SchoolContext';
 import { useComposerBottomPadding } from '../../hooks/useComposerBottomPadding';
@@ -573,7 +574,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
     <ScrollView style={styles.flex} contentContainerStyle={styles.companionContent} keyboardShouldPersistTaps="handled" testID="tutor-companion">
       {diagnosticSummary}
       <View style={styles.companionStage}>
-        <TutorCompanion state={companionState} size={172} look={companion?.look ?? 'VIOLET'} />
+        <TutorAvatar state={companionState} size={172} look={companion?.look ?? 'VIOLET'} />
       </View>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
       {sending ? <Text style={styles.companionHint}>{t('tutor.session.thinking')}</Text> : null}

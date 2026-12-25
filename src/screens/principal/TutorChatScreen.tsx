@@ -22,7 +22,8 @@ import { ConceptDiagram } from '../../components/tutor/ConceptDiagram';
 import { normalizeVisual } from '../../utils/tutorVisual';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
-import { COMPANION_PALETTES, TutorCompanion, type CompanionState } from '../../components/TutorCompanion';
+import { COMPANION_PALETTES, type CompanionState } from '../../components/TutorCompanion';
+import { TutorAvatar } from '../../components/tutor/TutorAvatar';
 import { useSchoolId } from '../../context/SchoolContext';
 import { useComposerBottomPadding } from '../../hooks/useComposerBottomPadding';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
@@ -379,7 +380,7 @@ export function TutorChatScreen({ navigation }: Props) {
       >
         <View style={[styles.stage, { backgroundColor: palette.face }]}>
           <View style={[styles.halo, { backgroundColor: palette.body }]} />
-          <TutorCompanion state={companionState} size={84} look={look} />
+          <TutorAvatar state={companionState} size={84} look={look} />
           <View style={styles.stageText}>
             <View style={styles.statusRow}>
               <View style={[styles.statusDot, { backgroundColor: recording ? colors.error : palette.body }]} />

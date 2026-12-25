@@ -11,7 +11,8 @@ import type { TutorCompanionLook, TutorCompanionPersonality } from '../../api/ty
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { COMPANION_PALETTES, TutorCompanion } from '../../components/TutorCompanion';
+import { COMPANION_PALETTES } from '../../components/TutorCompanion';
+import { TutorAvatar } from '../../components/tutor/TutorAvatar';
 import { useSchoolId } from '../../context/SchoolContext';
 import { useToast } from '../../context/ToastContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
@@ -122,7 +123,7 @@ export function TutorCompanionSetupScreen({ navigation, route }: Props) {
         ) : (
           <>
             <View style={[styles.stage, { backgroundColor: COMPANION_PALETTES[look].face }]}>
-              <TutorCompanion state="celebrate" size={160} look={look} />
+              <TutorAvatar state="celebrate" size={160} look={look} />
               <Text style={styles.preview}>{trimmed || t('tutor.home.unnamed')}</Text>
             </View>
 
