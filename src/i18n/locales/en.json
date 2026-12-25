@@ -4050,6 +4050,10 @@
       "hatch": "Let's go!",
       "hatched": "{{name}} is ready!",
       "saved": "Saved",
+      "voice": "Pick a voice",
+      "voiceHint": "Uses your phone's own voices — tap one to hear it.",
+      "voiceDefault": "Default voice",
+      "voiceSample": "Hi! I'm your tutor. Let's learn together.",
       "looks": {
         "VIOLET": "Violet",
         "TEAL": "Teal",
