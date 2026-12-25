@@ -3234,6 +3234,8 @@ export interface TutorChatMessage {
   content: string;
   createdAt: string;
   citations: TutorChatCitation[];
+  /** An optional animated concept diagram to play alongside this line; absent from older servers. */
+  visual?: TutorVisual | null;
 }
 
 /** A page of the chat thread, oldest first. The server adds the day's greeting as the newest COMPANION line. */
@@ -3306,6 +3308,41 @@ export interface TutorTurnView {
   hintLevel?: number;
   /** The knowledge point this turn is about; absent from older servers. */
   knowledgePointId?: string | null;
+  /** An optional animated concept diagram to play alongside this reply; absent from older servers. */
+  visual?: TutorVisual | null;
+}
+
+/**
+ * A small concept diagram the tutor may attach to a reply (docs/features/ai-tutor-concept-diagrams).
+ * Coordinates are a 0-100 space the renderer scales to the device. Kept small for phones.
+ */
+export type TutorVisualKind = 'flow' | 'labeled' | 'steps' | 'cycle' | 'compare';
+export type TutorVisualShape = 'box' | 'circle' | 'pill';
+
+export interface TutorVisualNode {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  shape?: TutorVisualShape;
+  emphasis?: boolean;
+}
+
+export interface TutorVisualEdge {
+  from: string;
+  to: string;
+  label?: string;
+  arrow?: boolean;
+}
+
+export interface TutorVisual {
+  title?: string;
+  kind: TutorVisualKind;
+  nodes: TutorVisualNode[];
+  edges: TutorVisualEdge[];
+  /** Ordered groups of node ids / `edge:<from>-<to>` ids revealed step by step while narrated. */
+  reveal?: string[][];
+  caption?: string;
 }
 
 export interface TutorPlanView {

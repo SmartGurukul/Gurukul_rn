@@ -24,6 +24,8 @@ import type { TutorCitation, TutorCompanionProfile, TutorDiagnosticItem, TutorDi
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
 import { TutorCompanion, type CompanionState } from '../../components/TutorCompanion';
+import { ConceptDiagram } from '../../components/tutor/ConceptDiagram';
+import { normalizeVisual } from '../../utils/tutorVisual';
 import { useSchoolId } from '../../context/SchoolContext';
 import { useComposerBottomPadding } from '../../hooks/useComposerBottomPadding';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
@@ -420,6 +422,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
   const renderTurn = ({ item }: { item: TutorTurnView }) => {
     const mine = item.role === 'STUDENT';
     const hintKey = mine ? null : hintTagKey(item.hintLevel);
+    const visual = mine ? null : normalizeVisual(item.visual);
     return (
       <View style={[styles.turn, mine ? styles.turnMine : styles.turnTutor]}>
         {notice && notice.turnId === item.id && (
@@ -438,6 +441,7 @@ export function TutorSessionScreen({ route, navigation }: Props) {
             </Text>
           </View>
         )}
+        {!mine && visual && <ConceptDiagram visual={visual} playing={speaking && latest?.id === item.id} />}
         <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTutor]}>
           <Text selectable style={[styles.bubbleText, mine && styles.bubbleTextMine]}>
             {item.content}
