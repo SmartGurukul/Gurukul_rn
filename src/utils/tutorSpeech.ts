@@ -6,6 +6,11 @@ import { Platform } from 'react-native';
 import { ApiError } from '../api/client';
 import { speakTutorText, TUTOR_SPEAK_MAX_CHARS } from '../api/tutor';
 import { speechLanguageFor } from './tutor';
+import { cachedVoiceId, loadTutorVoiceCache } from './tutorVoice';
+
+// Prime the chosen device voice when the speech module first loads, so the device-voice path can
+// apply it without awaiting storage on the first line.
+void loadTutorVoiceCache();
 
 /**
  * The tutor's voice (workspace specs/tutor-class-lessons-voice). With `natural` (the access
@@ -78,6 +83,8 @@ function release(entry: Playing) {
 function deviceSpeak(text: string, options: TutorSpeechOptions) {
   Speech.speak(text, {
     language: options.language,
+    // The student's chosen voice, when it matches this line's language; else the device default.
+    voice: cachedVoiceId(options.language),
     rate: options.rate,
     onDone: options.onDone,
     onStopped: options.onStopped,
