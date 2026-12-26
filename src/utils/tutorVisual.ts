@@ -1,4 +1,4 @@
-import type { TutorVisual, TutorVisualEdge, TutorVisualKind, TutorVisualNode, TutorVisualShape } from '../api/types';
+import type { TutorScene, TutorVisual, TutorVisualEdge, TutorVisualKind, TutorVisualNode, TutorVisualShape } from '../api/types';
 
 /**
  * Client-side guard for a tutor-sent concept diagram (docs/features/ai-tutor-concept-diagrams). The
@@ -31,11 +31,32 @@ export function edgeId(edge: Pick<TutorVisualEdge, 'from' | 'to'>): string {
   return `edge:${edge.from}-${edge.to}`;
 }
 
+function num(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+}
+
+/** Parse an animated scene spec, or null if it isn't a kind we can play. */
+function normalizeScene(raw: unknown): TutorScene | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const s = raw as Record<string, unknown>;
+  if (s.kind === 'projectile') {
+    return {
+      kind: 'projectile',
+      speed: num(s.speed),
+      angleDeg: num(s.angleDeg),
+      gravity: num(s.gravity),
+      labels: s.labels === false ? false : undefined,
+    };
+  }
+  return null;
+}
+
 /** Parse and normalise an unknown value into a renderable TutorVisual, or null if it isn't one. */
 export function normalizeVisual(raw: unknown): TutorVisual | null {
   if (!raw || typeof raw !== 'object') return null;
   const v = raw as Record<string, unknown>;
 
+  const scene = normalizeScene(v.scene);
   const kind = (KINDS as string[]).includes(v.kind as string) ? (v.kind as TutorVisualKind) : 'flow';
 
   const rawNodes = Array.isArray(v.nodes) ? v.nodes : [];
@@ -58,7 +79,12 @@ export function normalizeVisual(raw: unknown): TutorVisual | null {
       emphasis: node.emphasis === true,
     });
   }
-  if (nodes.length === 0) return null; // nothing to draw
+  if (nodes.length === 0) {
+    // A scene plays on its own, with no node diagram; without one there's nothing to draw.
+    return scene
+      ? { title: str(v.title, TITLE_MAX), kind, nodes: [], edges: [], caption: str(v.caption, CAPTION_MAX), scene }
+      : null;
+  }
 
   const rawEdges = Array.isArray(v.edges) ? v.edges : [];
   const edges: TutorVisualEdge[] = [];
@@ -92,6 +118,7 @@ export function normalizeVisual(raw: unknown): TutorVisual | null {
     edges,
     reveal,
     caption: str(v.caption, CAPTION_MAX),
+    scene: scene ?? undefined,
   };
 }
 

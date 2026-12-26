@@ -6,6 +6,7 @@ import type { TutorVisual, TutorVisualEdge, TutorVisualNode } from '../../api/ty
 import { colors, radius, spacing } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import { edgeId, stepCount, visibleAtStep } from '../../utils/tutorVisual';
+import { ProjectileScene } from './scenes/ProjectileScene';
 
 /**
  * A lively animated concept diagram played alongside a tutor reply (docs/features/ai-tutor-concept-
@@ -158,6 +159,14 @@ interface Props {
 }
 
 export function ConceptDiagram({ visual, playing }: Props) {
+  // A purpose-built animated scene (physics motion, etc.) plays instead of the node diagram.
+  if (visual.scene?.kind === 'projectile') {
+    return <ProjectileScene scene={visual.scene} title={visual.title} caption={visual.caption} />;
+  }
+  return <NodeDiagram visual={visual} playing={playing} />;
+}
+
+function NodeDiagram({ visual, playing }: Props) {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [step, setStep] = useState(0);
   const [fade] = useState(() => new Animated.Value(0));
