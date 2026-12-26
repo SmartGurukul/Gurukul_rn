@@ -3339,6 +3339,26 @@ export interface TutorVisualEdge {
   arrow?: boolean;
 }
 
+/**
+ * A purpose-built animated scene the tutor can request instead of a node diagram, for concepts a
+ * static graph can't convey (physics motion, growth, etc.). When `scene` is set the renderer plays it
+ * and ignores nodes/edges. Discriminated by `kind`; unknown kinds fall back to the node diagram.
+ */
+export type TutorProjectileScene = {
+  kind: 'projectile';
+  /** Launch speed in m/s (default 20). */
+  speed?: number;
+  /** Launch angle in degrees above the ground (default 45). */
+  angleDeg?: number;
+  /** Gravity in m/s² (default 9.8). */
+  gravity?: number;
+  /** Draw computed range / max-height labels (default true). */
+  labels?: boolean;
+};
+
+export type TutorScene = TutorProjectileScene;
+export type TutorSceneKind = TutorScene['kind'];
+
 export interface TutorVisual {
   title?: string;
   kind: TutorVisualKind;
@@ -3347,6 +3367,8 @@ export interface TutorVisual {
   /** Ordered groups of node ids / `edge:<from>-<to>` ids revealed step by step while narrated. */
   reveal?: string[][];
   caption?: string;
+  /** When present, an animated scene is played instead of the node diagram. */
+  scene?: TutorScene;
 }
 
 export interface TutorPlanView {
