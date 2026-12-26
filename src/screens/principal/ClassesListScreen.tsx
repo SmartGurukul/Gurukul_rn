@@ -107,7 +107,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...softShadow,
   },
-  rowName: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+  // flex: 1 gives the name the whole row, so a phone's "Bold text" setting can't clip its end.
+  rowName: { flex: 1, marginRight: spacing.sm, fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   homeroomRow: { borderWidth: 1, borderColor: colors.primary, marginBottom: spacing.md },
   homeroomText: { flex: 1 },
   homeroomLabel: { fontSize: 12, fontWeight: '700', color: colors.primary, marginBottom: 2 },
