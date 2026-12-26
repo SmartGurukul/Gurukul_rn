@@ -49,9 +49,10 @@ const sectionsApi = jest.requireMock('../api/classSections') as { listStudentsIn
 const attendanceApi = jest.requireMock('../api/attendance') as { getSectionAttendance: jest.Mock; markSectionAttendance: jest.Mock };
 
 const section = { id: 'sec-1', classTeacherId: 'emp-1', classTeacherName: 'Asha' } as ClassSection;
+// ACTIVE: the register lists only pupils still at the school (see registerStudents).
 const roster = [
-  { id: 's1', name: 'Aarav', rollNumber: '1' },
-  { id: 's2', name: 'Diya', rollNumber: '2' },
+  { id: 's1', name: 'Aarav', rollNumber: '1', status: 'ACTIVE' },
+  { id: 's2', name: 'Diya', rollNumber: '2', status: 'ACTIVE' },
 ] as Student[];
 
 const flush = () => act(async () => Promise.resolve());

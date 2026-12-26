@@ -246,6 +246,11 @@ export function ChildDashboardScreen({ route, navigation }: Props) {
           <UpcomingAssessmentsCard key={student.classSectionId} classSectionId={student.classSectionId} />
         )}
 
+        {/* A one-child parent's home (ParentHome replaces itself with this screen), so the way to a
+            second child has to be here too. */}
+        <Pressable style={styles.linkChildButton} onPress={() => navigation.navigate('LinkChild')} accessibilityRole="button">
+          <Text style={styles.linkChildText}>{t('childDashboard.linkChild')}</Text>
+        </Pressable>
         <Pressable style={styles.logoutButton} onPress={logout} accessibilityRole="button">
           <Text style={styles.logoutText}>{t('common.logOut')}</Text>
         </Pressable>
@@ -318,6 +323,8 @@ const styles = StyleSheet.create({
   assessmentTitle: { fontFamily: fonts.bodySemibold, fontSize: 15, lineHeight: 20, color: colors.textPrimary },
   assessmentMeta: { fontFamily: fonts.body, fontSize: 13, color: colors.textSecondary, marginTop: 1 },
   more: { fontFamily: fonts.bodySemibold, fontSize: 13, color: colors.primary, marginTop: spacing.md },
+  linkChildButton: { alignItems: 'center', paddingVertical: spacing.md, marginTop: spacing.lg },
+  linkChildText: { color: colors.primary, fontFamily: fonts.headingMedium, fontSize: 14 },
   logoutButton: { alignItems: 'center', paddingVertical: spacing.lg, marginTop: spacing.md },
   logoutText: { color: colors.error, fontFamily: fonts.headingMedium, fontSize: 14 },
 });
