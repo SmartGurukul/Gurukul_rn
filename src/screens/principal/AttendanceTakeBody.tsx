@@ -53,11 +53,18 @@ export function AttendanceTakeBody({ classSection }: Props) {
   const [roster, setRoster] = useState<Student[]>([]);
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [methods, setMethods] = useState<Record<string, AttendanceMethod | null>>({});
-  const [teacherId, setTeacherId] = useState<string | null>(isAdmin ? classSection.classTeacherId : session.ownerId);
-  const [teacherLabel, setTeacherLabel] = useState(isAdmin ? (classSection.classTeacherName ?? '') : '');
+  // An admin marks as the section's class teacher when one is set, otherwise as themselves (the backend
+  // allows an admin to mark any section). This keeps Save usable when no class teacher is assigned yet;
+  // "Change" still lets them attribute the marking to a specific teacher.
+  const [teacherId, setTeacherId] = useState<string | null>(
+    isAdmin ? (classSection.classTeacherId ?? session.ownerId) : session.ownerId,
+  );
+  const [teacherLabel, setTeacherLabel] = useState(
+    isAdmin ? (classSection.classTeacherName ?? 'You') : '',
+  );
 
-  // Admin-only: search for a different marker than the section's default class teacher.
-  const [showTeacherSearch, setShowTeacherSearch] = useState(isAdmin && !classSection.classTeacherId);
+  // Admin-only: search for a different marker than the current one.
+  const [showTeacherSearch, setShowTeacherSearch] = useState(false);
   const [teacherQuery, setTeacherQuery] = useState('');
   const [teacherResults, setTeacherResults] = useState<Employee[]>([]);
   const [searchingTeachers, setSearchingTeachers] = useState(false);
@@ -217,7 +224,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
         ) : !showTeacherSearch ? (
           <View style={styles.markerCard}>
             <View style={styles.markerCardBody}>
-              <Text style={styles.markerCardLabel}>Class teacher</Text>
+              <Text style={styles.markerCardLabel}>Marked by</Text>
               <Text style={styles.markerCardName}>{teacherLabel || 'Not set'}</Text>
             </View>
             <Pressable onPress={() => setShowTeacherSearch(true)} accessibilityRole="button">
