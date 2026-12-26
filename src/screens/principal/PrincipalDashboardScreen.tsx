@@ -17,6 +17,7 @@ import { getUncoveredPeriods } from '../../api/timetable';
 import type { ClassSection, Employee, School } from '../../api/types';
 import { listVendors } from '../../api/vendors';
 import { FeatureTile } from '../../components/FeatureTile';
+import { FirstLessonNudge } from '../../components/FirstLessonNudge';
 import { HeroCard, type HeroStat } from '../../components/HeroCard';
 import { HomeTabBar, type HomeTab } from '../../components/HomeTabBar';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -601,6 +602,9 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
             </View>
           </>
         )}
+
+        {/* First-login activation: nudge a new student into the AI Tutor until they engage once. */}
+        {isStudent && <FirstLessonNudge studentId={session.ownerId} onStart={() => navigation.navigate('TutorHome')} />}
 
         <Text style={styles.sectionTitle}>{isAdmin ? t('dashboard.allTools') : t('dashboard.quickActions')}</Text>
         <View style={styles.tileGrid}>

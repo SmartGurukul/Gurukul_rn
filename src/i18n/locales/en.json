@@ -2070,6 +2070,13 @@
       "roll": "Roll {{roll}}"
     }
   },
+  "activation": {
+    "_comment": "First-login activation nudge on the student home",
+    "title": "Start learning today",
+    "body": "Ask your AI Tutor your very first question — any topic from your class.",
+    "cta": "Ask the AI Tutor",
+    "later": "Later"
+  },
   "tutorParent": {
     "_comment": "AI Tutor (parent)",
     "tile": "AI Tutor",

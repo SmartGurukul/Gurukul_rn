@@ -2070,6 +2070,13 @@
       "roll": "रोल {{roll}}"
     }
   },
+  "activation": {
+    "_comment": "First-login activation nudge on the student home",
+    "title": "आज ही सीखना शुरू करें",
+    "body": "अपने AI ट्यूटर से अपना पहला सवाल पूछें — क्लास का कोई भी टॉपिक।",
+    "cta": "AI ट्यूटर से पूछें",
+    "later": "बाद में"
+  },
   "tutorParent": {
     "_comment": "AI Tutor (parent)",
     "tile": "AI ट्यूटर",

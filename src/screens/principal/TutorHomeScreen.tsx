@@ -12,10 +12,12 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { ScreenHeader, headerButtonStyle } from '../../components/ScreenHeader';
 import { COMPANION_PALETTES } from '../../components/TutorCompanion';
 import { TutorAvatar } from '../../components/tutor/TutorAvatar';
+import { useAuth } from '../../context/AuthContext';
 import { useSchoolId } from '../../context/SchoolContext';
 import { colors, radius, spacing, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { PrincipalStackParamList } from '../../types/principal';
+import { markTutorStarted } from '../../utils/activation';
 import { accessReasonKey } from '../../utils/tutor';
 
 type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorHome'>;
@@ -35,6 +37,11 @@ type Props = NativeStackScreenProps<PrincipalStackParamList, 'TutorHome'>;
 export function TutorHomeScreen({ navigation, embedded }: Props & { embedded?: boolean }) {
   const { t } = useTranslation();
   const schoolId = useSchoolId();
+  const { session } = useAuth();
+  // Reaching the tutor home counts as "started learning": clears the first-login activation nudge.
+  useEffect(() => {
+    if (session?.ownerId) markTutorStarted(session.ownerId).catch(() => {});
+  }, [session?.ownerId]);
   const [home, setHome] = useState<TutorCompanionHome | null>(null);
   const [access, setAccess] = useState<TutorAccess | null>(null);
   const [loading, setLoading] = useState(true);
