@@ -56,12 +56,16 @@ const roster = [
 
 const flush = () => act(async () => Promise.resolve());
 
-/** The "Submit attendance" Pressable (the nearest button above its label). */
+/** The submit Pressable at the bottom of the screen. */
 function submitButton(root: ReactTestInstance): ReactTestInstance {
-  let node: ReactTestInstance | null = root.findAllByProps({ children: 'Submit attendance' })[0];
-  while (node && typeof node.props.onPress !== 'function') node = node.parent;
+  const node = root.findAllByProps({ testID: 'attendance-submit' }).find((n) => typeof n.props.onPress === 'function');
   if (!node) throw new Error('no submit button');
   return node;
+}
+
+/** Whether some Text on screen shows exactly this string. */
+function shows(root: ReactTestInstance, text: string) {
+  return root.findAllByProps({ children: text }).length > 0;
 }
 
 function selected(root: ReactTestInstance, label: string) {
@@ -90,7 +94,10 @@ describe('AttendanceTakeBody', () => {
     expect(attendanceApi.getSectionAttendance).toHaveBeenCalledTimes(1);
     expect(selected(renderer.root, 'Aarav: Absent')).toBe(true);
     expect(selected(renderer.root, 'Diya: Present')).toBe(true);
-    expect(submitButton(renderer.root).props.disabled).toBe(false);
+    // The whole day is already on the server, so the screen says it is submitted.
+    expect(renderer.root.findAllByProps({ testID: 'attendance-submitted' }).length).toBeGreaterThan(0);
+    expect(shows(renderer.root, 'Submitted ✓')).toBe(true);
+    expect(submitButton(renderer.root).props.disabled).toBe(true);
 
     // Changing the date clears every mark and loads that date's register (empty here).
     await act(async () => {
@@ -100,6 +107,8 @@ describe('AttendanceTakeBody', () => {
     expect(attendanceApi.getSectionAttendance).toHaveBeenLastCalledWith('school-1', 'sec-1', '2026-12-09');
     expect(selected(renderer.root, 'Aarav: Absent')).toBe(false);
     expect(selected(renderer.root, 'Diya: Present')).toBe(false);
+    expect(renderer.root.findAllByProps({ testID: 'attendance-submitted' })).toHaveLength(0);
+    expect(shows(renderer.root, 'Submit attendance')).toBe(true);
     expect(submitButton(renderer.root).props.disabled).toBe(true);
 
     // Marking both again saves onto the new date, and only the new date.
@@ -121,5 +130,57 @@ describe('AttendanceTakeBody', () => {
         { studentId: 's2', status: 'LATE' },
       ],
     });
+    // After a successful submit the screen confirms it.
+    expect(renderer.root.findAllByProps({ testID: 'attendance-submitted' }).length).toBeGreaterThan(0);
+    expect(shows(renderer.root, 'Submitted ✓')).toBe(true);
+  });
+
+  it('asks to update when a submitted register is changed, and confirms again after saving', async () => {
+    attendanceApi.getSectionAttendance.mockResolvedValue({
+      entries: [{ studentId: 's1', status: 'PRESENT', method: null }, { studentId: 's2', status: 'PRESENT', method: null }],
+    });
+    attendanceApi.markSectionAttendance.mockResolvedValue({});
+    let renderer!: ReactTestRenderer;
+    await act(async () => {
+      renderer = create(<AttendanceTakeBody classSection={section} />);
+    });
+    await flush();
+    expect(shows(renderer.root, 'Submitted ✓')).toBe(true);
+
+    await act(async () => {
+      (renderer.root.findByProps({ accessibilityLabel: 'Diya: Absent' }).props.onPress as () => void)();
+    });
+    expect(renderer.root.findAllByProps({ testID: 'attendance-submitted' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ testID: 'attendance-unsaved' }).length).toBeGreaterThan(0);
+    expect(shows(renderer.root, 'Update attendance')).toBe(true);
+    expect(submitButton(renderer.root).props.disabled).toBe(false);
+
+    await act(async () => {
+      (submitButton(renderer.root).props.onPress as () => void)();
+    });
+    await flush();
+    expect(attendanceApi.markSectionAttendance).toHaveBeenCalledTimes(1);
+    expect(renderer.root.findAllByProps({ testID: 'attendance-unsaved' })).toHaveLength(0);
+    expect(shows(renderer.root, 'Submitted ✓')).toBe(true);
+  });
+
+  it('does not claim the day is submitted when saving fails', async () => {
+    attendanceApi.getSectionAttendance.mockResolvedValue({ entries: [] });
+    attendanceApi.markSectionAttendance.mockRejectedValue(new Error('offline'));
+    let renderer!: ReactTestRenderer;
+    await act(async () => {
+      renderer = create(<AttendanceTakeBody classSection={section} />);
+    });
+    await flush();
+    await act(async () => {
+      (renderer.root.findByProps({ accessibilityLabel: 'Aarav: Present' }).props.onPress as () => void)();
+      (renderer.root.findByProps({ accessibilityLabel: 'Diya: Present' }).props.onPress as () => void)();
+    });
+    await act(async () => {
+      (submitButton(renderer.root).props.onPress as () => void)();
+    });
+    await flush();
+    expect(renderer.root.findAllByProps({ testID: 'attendance-submitted' })).toHaveLength(0);
+    expect(shows(renderer.root, 'Submit attendance')).toBe(true);
   });
 });
