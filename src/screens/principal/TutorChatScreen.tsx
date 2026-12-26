@@ -88,6 +88,9 @@ export function TutorChatScreen({ navigation }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [input, setInput] = useState('');
+  // Measured header height so the keyboard-avoider offsets by it on iOS (the composer sits below the
+  // custom ScreenHeader; without this the input hides behind the keyboard).
+  const [headerHeight, setHeaderHeight] = useState(0);
   // The student's line, shown straight away while the reply is on its way.
   const [pending, setPending] = useState<TutorChatMessage | null>(null);
   const [sending, setSending] = useState(false);
@@ -359,6 +362,7 @@ export function TutorChatScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
+      <View onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
       <ScreenHeader
         title={name}
         subtitle={t('tutor.home.subtitle')}
@@ -398,13 +402,18 @@ export function TutorChatScreen({ navigation }: Props) {
           </View>
         </View>
       </ScreenHeader>
+      </View>
 
       {loading ? (
         <ActivityIndicator color={colors.primary} style={styles.loading} />
       ) : loadError ? (
         <ErrorNotice message={loadError} inset />
       ) : (
-        <KeyboardAvoidingView style={[styles.flex, { paddingBottom: androidKeyboardInset }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView
+          style={[styles.flex, { paddingBottom: androidKeyboardInset }]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={headerHeight}
+        >
           {shown.length === 0 ? (
             <View style={styles.empty}>
               <Text style={styles.emptyText}>{t('tutor.chat.empty', { name })}</Text>
