@@ -657,7 +657,9 @@
       "loadError": "Could not load students.",
       "empty": "0 students yet — enroll the first one.",
       "noSearchResults": "No students match your search.",
-      "rowSubtitle": "Roll {{roll}} · {{classSection}}"
+      "rowSubtitle": "Roll {{roll}} · {{classSection}}",
+      "rowSubtitleScholar": "Roll {{roll}} · SN {{scholar}} · {{classSection}}",
+      "searchPlaceholder": "Search by name, roll or scholar number"
     },
     "detail": {
       "classSection": "Class-section",
@@ -675,7 +677,8 @@
       "attendance": "Attendance",
       "deleteTitle": "Delete student",
       "deleteMessage": "Remove {{name}}? This cannot be undone.",
-      "rollLabel": "Roll {{roll}}"
+      "rollLabel": "Roll {{roll}}",
+      "scholarNumber": "Scholar number"
     },
     "form": {
       "titleEdit": "Edit student",
@@ -694,7 +697,9 @@
       "errors": {
         "parentContact": "Enter a valid 10-digit parent contact number.",
         "admissionBeforeDob": "Admission date cannot be before the date of birth."
-      }
+      },
+      "scholarNumber": "Scholar / admission number",
+      "scholarNumberHint": "Optional — the number in your school's register"
     }
   },
   "employees": {

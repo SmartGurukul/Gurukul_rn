@@ -37,10 +37,16 @@ const StudentRow = memo(function StudentRow({
       <View style={styles.rowMain}>
         <Text style={styles.rowName}>{student.name}</Text>
         <Text style={styles.rowMeta}>
-          {t('students.list.rowSubtitle', {
-            roll: student.rollNumber,
-            classSection: student.classSectionLabel || t('common.unassigned'),
-          })}
+          {student.scholarNumber
+            ? t('students.list.rowSubtitleScholar', {
+                roll: student.rollNumber,
+                scholar: student.scholarNumber,
+                classSection: student.classSectionLabel || t('common.unassigned'),
+              })
+            : t('students.list.rowSubtitle', {
+                roll: student.rollNumber,
+                classSection: student.classSectionLabel || t('common.unassigned'),
+              })}
         </Text>
       </View>
       <StatusChip
@@ -138,7 +144,7 @@ export function StudentsListScreen({ navigation }: Props) {
           <Text style={styles.addButtonText}>{t('students.list.addButton')}</Text>
         </Pressable>
 
-        <SearchBar value={query} onChangeText={setQuery} placeholder="Search by name or roll number" />
+        <SearchBar value={query} onChangeText={setQuery} placeholder={t('students.list.searchPlaceholder')} />
 
         {error && <ErrorNotice message={error} />}
 

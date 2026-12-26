@@ -657,7 +657,9 @@
       "loadError": "विद्यार्थियों को लोड नहीं किया जा सका।",
       "empty": "अभी तक 0 विद्यार्थी — पहले विद्यार्थी को नामांकित करें।",
       "noSearchResults": "आपकी खोज से कोई विद्यार्थी मेल नहीं खाता।",
-      "rowSubtitle": "रोल {{roll}} · {{classSection}}"
+      "rowSubtitle": "रोल {{roll}} · {{classSection}}",
+      "rowSubtitleScholar": "रोल {{roll}} · स्कॉलर नं. {{scholar}} · {{classSection}}",
+      "searchPlaceholder": "नाम, रोल या स्कॉलर नंबर से खोजें"
     },
     "detail": {
       "classSection": "कक्षा-सेक्शन",
@@ -675,7 +677,8 @@
       "attendance": "उपस्थिति",
       "deleteTitle": "विद्यार्थी हटाएं",
       "deleteMessage": "{{name}} को हटाएं? इसे पूर्ववत नहीं किया जा सकता।",
-      "rollLabel": "रोल {{roll}}"
+      "rollLabel": "रोल {{roll}}",
+      "scholarNumber": "स्कॉलर नंबर"
     },
     "form": {
       "titleEdit": "विद्यार्थी संपादित करें",
@@ -694,7 +697,9 @@
       "errors": {
         "parentContact": "कृपया मान्य 10 अंकों का अभिभावक संपर्क नंबर दर्ज करें।",
         "admissionBeforeDob": "प्रवेश तिथि जन्म तिथि से पहले नहीं हो सकती।"
-      }
+      },
+      "scholarNumber": "स्कॉलर / प्रवेश नंबर",
+      "scholarNumberHint": "वैकल्पिक — आपके स्कूल रजिस्टर वाला नंबर"
     }
   },
   "employees": {
