@@ -92,6 +92,7 @@
       ],
       "./plugins/withCleartextTraffic.js",
       "./plugins/withUpiIntentQueries.js",
+      "./plugins/withFixedFontWeight.js",
       "expo-localization",
       "@react-native-google-signin/google-signin",
       "expo-sharing",

@@ -63,7 +63,7 @@ export function SectionsListScreen({ route, navigation }: Props) {
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => navigation.navigate('SectionDetail', { classSection: item })}>
-              <View>
+              <View style={styles.rowText}>
                 <Text style={styles.rowName}>Section {item.section}</Text>
                 <Text style={styles.rowMeta}>{item.academicYear}</Text>
               </View>
@@ -92,6 +92,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...softShadow,
   },
+  // flex: 1 gives the name the whole row, so a phone's "Bold text" setting can't clip its end.
+  rowText: { flex: 1, marginRight: spacing.sm },
   rowName: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   rowMeta: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   chevron: { fontSize: 22, color: colors.textMuted },
