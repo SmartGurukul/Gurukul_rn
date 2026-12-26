@@ -17,6 +17,7 @@ import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { getErrorMessage } from '../../api/errorMessage';
 import { ErrorNotice } from '../../components/ErrorNotice';
 import { localToday } from '../../utils/assessmentStatus';
+import { formatIsoDate } from '../../utils/timetable';
 
 interface Props {
   classSection: ClassSection;
@@ -66,7 +67,10 @@ export function AttendanceTakeBody({ classSection }: Props) {
   const [loadingDate, setLoadingDate] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  // The register as the server has it for the selected date (loaded, or just submitted), so the
+  // screen can say plainly whether this day's attendance is already submitted.
+  const [savedStatuses, setSavedStatuses] = useState<Record<string, AttendanceStatus>>({});
+  const [markerChanged, setMarkerChanged] = useState(false);
 
   useEffect(() => {
     listStudentsInClassSection(schoolId, classSection.id)
@@ -111,7 +115,8 @@ export function AttendanceTakeBody({ classSection }: Props) {
     let cancelled = false;
     setStatuses({});
     setMethods({});
-    setSuccess(false);
+    setSavedStatuses({});
+    setMarkerChanged(false);
     setLoadingDate(true);
     getSectionAttendance(schoolId, classSection.id, date)
       .then((res) => {
@@ -123,6 +128,7 @@ export function AttendanceTakeBody({ classSection }: Props) {
           nextMethods[entry.studentId] = entry.method;
         });
         setStatuses(nextStatuses);
+        setSavedStatuses(nextStatuses);
         setMethods(nextMethods);
       })
       .catch(() => {
@@ -156,17 +162,30 @@ export function AttendanceTakeBody({ classSection }: Props) {
     setTeacherLabel(`${employee.name} (${employee.designation})`);
     setShowTeacherSearch(false);
     setTeacherQuery('');
+    setMarkerChanged(true);
   };
 
   const canSubmit = !!teacherId && roster.every((s) => !!statuses[s.id]);
   const marked = roster.filter((s) => !!statuses[s.id]).length;
   const countOf = (status: AttendanceStatus) => roster.filter((s) => statuses[s.id] === status).length;
 
+  const hasSavedRegister = roster.some((s) => !!savedStatuses[s.id]);
+  const unsavedChanges = markerChanged || roster.some((s) => statuses[s.id] !== savedStatuses[s.id]);
+  // Every student's mark is on the server and nothing has been changed since.
+  const submitted = roster.length > 0 && roster.every((s) => !!savedStatuses[s.id]) && !unsavedChanges;
+  const prettyDate = formatIsoDate(date);
+  const submitLabel = submitting
+    ? 'Saving…'
+    : submitted
+      ? 'Submitted ✓'
+      : hasSavedRegister
+        ? 'Update attendance'
+        : 'Submit attendance';
+
   const handleSubmit = async () => {
     if (!teacherId) return;
     setSubmitting(true);
     setError(null);
-    setSuccess(false);
     try {
       await markSectionAttendance(schoolId, classSection.id, {
         date,
@@ -176,7 +195,11 @@ export function AttendanceTakeBody({ classSection }: Props) {
           status: statuses[s.id] ?? 'PRESENT',
         })),
       });
-      setSuccess(true);
+      const sent: Record<string, AttendanceStatus> = {};
+      roster.forEach((s) => (sent[s.id] = statuses[s.id] ?? 'PRESENT'));
+      setStatuses(sent);
+      setSavedStatuses(sent);
+      setMarkerChanged(false);
     } catch (e) {
       setError(getErrorMessage(e));
     } finally {
@@ -187,6 +210,25 @@ export function AttendanceTakeBody({ classSection }: Props) {
   return (
     <View style={styles.root}>
       <ScreenContainer contentContainerStyle={{ paddingBottom: footerBottom + SUBMIT_HEIGHT + spacing.lg }}>
+        {!loadingDate && submitted && (
+          <View style={[styles.banner, styles.bannerDone]} testID="attendance-submitted" accessibilityRole="summary">
+            <Text style={styles.bannerIcon}>✓</Text>
+            <View style={styles.bannerText}>
+              <Text style={[styles.bannerTitle, { color: tints.mint.fg }]}>Attendance submitted</Text>
+              <Text style={styles.bannerBody}>
+                {prettyDate}: {countOf('PRESENT')} present, {countOf('ABSENT')} absent. Change a mark to update it.
+              </Text>
+            </View>
+          </View>
+        )}
+        {!loadingDate && hasSavedRegister && !submitted && unsavedChanges && (
+          <View style={[styles.banner, styles.bannerPending]} testID="attendance-unsaved">
+            <View style={styles.bannerText}>
+              <Text style={[styles.bannerTitle, { color: colors.warning }]}>Changes not submitted yet</Text>
+              <Text style={styles.bannerBody}>Tap Update attendance to save them for {prettyDate}.</Text>
+            </View>
+          </View>
+        )}
         <View style={styles.hero}>
           <View style={styles.heroTop}>
             <Text style={styles.heroTitle}>
@@ -261,7 +303,6 @@ export function AttendanceTakeBody({ classSection }: Props) {
 
         {loadingRoster && <ActivityIndicator color={colors.primary} style={styles.loading} />}
         {error && <ErrorNotice message={error} />}
-        {success && <Text style={styles.success}>Attendance saved for {date}.</Text>}
 
         {!loadingRoster && roster.length === 0 && (
           <Text style={styles.empty}>0 students in this section.</Text>
@@ -321,12 +362,18 @@ export function AttendanceTakeBody({ classSection }: Props) {
       {roster.length > 0 && (
         <View style={[styles.footer, { paddingBottom: footerBottom, bottom: keyboardInset }]}>
           <Pressable
-            style={[styles.submit, (!canSubmit || submitting || loadingDate) && styles.disabled]}
+            style={[
+              styles.submit,
+              submitted && styles.submitDone,
+              !submitted && (!canSubmit || submitting || loadingDate) && styles.disabled,
+            ]}
             onPress={handleSubmit}
-            disabled={!canSubmit || submitting || loadingDate}
+            disabled={submitted || !canSubmit || submitting || loadingDate}
             accessibilityRole="button"
+            accessibilityState={{ disabled: submitted || !canSubmit || submitting || loadingDate }}
+            testID="attendance-submit"
           >
-            <Text style={styles.submitText}>{submitting ? 'Saving…' : 'Submit attendance'}</Text>
+            <Text style={styles.submitText}>{submitLabel}</Text>
           </Pressable>
         </View>
       )}
@@ -354,7 +401,32 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bodySemibold, fontSize: 13, lineHeight: 18, color: colors.textSecondary, marginBottom: spacing.sm },
   loadingDate: { marginBottom: spacing.lg + 12 },
   loading: { marginVertical: spacing.md },
-  success: { color: colors.success, marginVertical: spacing.md, fontFamily: fonts.bodySemibold, fontSize: 14 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+  },
+  bannerDone: { backgroundColor: colors.successLight, borderColor: colors.success },
+  bannerPending: { backgroundColor: tints.marigold.bg, borderColor: colors.warning },
+  bannerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: colors.success,
+    color: colors.white,
+    textAlign: 'center',
+    lineHeight: 32,
+    fontFamily: fonts.heading,
+    fontSize: 18,
+  },
+  bannerText: { flex: 1 },
+  bannerTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22 },
+  bannerBody: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textSecondary, marginTop: 2 },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: spacing.lg, fontFamily: fonts.body, fontSize: 15 },
   fixedMarker: {
     backgroundColor: colors.surfaceMuted,
@@ -442,6 +514,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  submitDone: { backgroundColor: colors.success },
   disabled: { opacity: 0.5 },
   submitText: { color: colors.onPrimary, fontFamily: fonts.headingMedium, fontSize: 16 },
 });
