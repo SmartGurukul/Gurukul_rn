@@ -32,6 +32,7 @@ import { isPublicSchool } from '../../config/publicSchool';
 import { colors, radius, spacing, tintAt, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { FeatureAction, FeatureId, HubSection, PrincipalStackParamList } from '../../types/principal';
+import { markTutorStarted } from '../../utils/activation';
 import { compactInr, longDate, staffPresentCount } from '../../utils/homeSummary';
 import { firstSectionWithoutClassTeacher, setupComplete, setupSteps, type SetupStepId } from '../../utils/setupChecklist';
 import { coverCount } from '../../utils/substitutions';
@@ -609,7 +610,16 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
         <Text style={styles.sectionTitle}>{isAdmin ? t('dashboard.allTools') : t('dashboard.quickActions')}</Text>
         <View style={styles.tileGrid}>
           {/* AI Tutor (student): first on a school student's grid; the tile itself says when it is premium. */}
-          {isStudent && <TutorTile schoolId={schoolId} onPress={() => navigation.navigate('TutorHome')} />}
+          {isStudent && (
+            <TutorTile
+              schoolId={schoolId}
+              onPress={() => {
+                // Opening the tutor from here also clears the first-login activation nudge.
+                markTutorStarted(session.ownerId).catch(() => {});
+                navigation.navigate('TutorHome');
+              }}
+            />
+          )}
           {visibleFeatures.map((feature, index) => (
             <FeatureTile
               key={feature.id}
