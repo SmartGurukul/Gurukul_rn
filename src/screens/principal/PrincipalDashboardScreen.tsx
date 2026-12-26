@@ -17,6 +17,7 @@ import { getUncoveredPeriods } from '../../api/timetable';
 import type { ClassSection, Employee, School } from '../../api/types';
 import { listVendors } from '../../api/vendors';
 import { FeatureTile } from '../../components/FeatureTile';
+import { FirstLessonNudge } from '../../components/FirstLessonNudge';
 import { HeroCard, type HeroStat } from '../../components/HeroCard';
 import { HomeTabBar, type HomeTab } from '../../components/HomeTabBar';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -31,6 +32,7 @@ import { isPublicSchool } from '../../config/publicSchool';
 import { colors, radius, spacing, tintAt, tints } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import type { FeatureAction, FeatureId, HubSection, PrincipalStackParamList } from '../../types/principal';
+import { markTutorStarted } from '../../utils/activation';
 import { compactInr, longDate, staffPresentCount } from '../../utils/homeSummary';
 import { firstSectionWithoutClassTeacher, setupComplete, setupSteps, type SetupStepId } from '../../utils/setupChecklist';
 import { coverCount } from '../../utils/substitutions';
@@ -602,10 +604,22 @@ export function PrincipalDashboardScreen({ navigation }: Props) {
           </>
         )}
 
+        {/* First-login activation: nudge a new student into the AI Tutor until they engage once. */}
+        {isStudent && <FirstLessonNudge studentId={session.ownerId} onStart={() => navigation.navigate('TutorHome')} />}
+
         <Text style={styles.sectionTitle}>{isAdmin ? t('dashboard.allTools') : t('dashboard.quickActions')}</Text>
         <View style={styles.tileGrid}>
           {/* AI Tutor (student): first on a school student's grid; the tile itself says when it is premium. */}
-          {isStudent && <TutorTile schoolId={schoolId} onPress={() => navigation.navigate('TutorHome')} />}
+          {isStudent && (
+            <TutorTile
+              schoolId={schoolId}
+              onPress={() => {
+                // Opening the tutor from here also clears the first-login activation nudge.
+                markTutorStarted(session.ownerId).catch(() => {});
+                navigation.navigate('TutorHome');
+              }}
+            />
+          )}
           {visibleFeatures.map((feature, index) => (
             <FeatureTile
               key={feature.id}
